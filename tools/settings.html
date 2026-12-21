@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>对调模式设置 · eggrolls 卡面</title>
+<style>
+  :root {
+    --bg: #f3ede1;
+    --panel: #fffcf4;
+    --inset: #f8f1e4;
+    --ink: #2b2621;
+    --muted: #786d5e;
+    --line: #e3d8c4;
+    --line-soft: #ede4d3;
+    --accent: #b0522c;
+    --accent-soft: rgba(176, 82, 44, 0.10);
+    --ok: #2c7a6b;
+    --shadow: 0 1px 2px rgba(60, 42, 20, 0.05), 0 8px 24px rgba(60, 42, 20, 0.06);
+    --serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #191613;
+      --panel: #24201b;
+      --inset: #1e1a16;
+      --ink: #f6f0e5;
+      --muted: #cfc5b4;
+      --line: #3d352c;
+      --line-soft: #332c25;
+      --accent: #e08a5f;
+      --accent-soft: rgba(224, 138, 95, 0.14);
+      --ok: #7bc4b2;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .page { max-width: 1080px; margin: 0 auto; padding: 32px 20px 56px; }
+  header { margin-bottom: 24px; }
+  .brand {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 8px;
+  }
+  .brand::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-family: var(--serif);
+    font-size: clamp(26px, 4vw, 34px);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+  }
+  .lede { margin: 0; color: var(--muted); max-width: 62ch; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    margin-bottom: 16px;
+  }
+  .panel h2 {
+    margin: 0 0 2px;
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .hint { margin: 0; color: var(--muted); font-size: 13px; }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+
+  /* master switch row */
+  .master { display: flex; align-items: center; gap: 16px; cursor: pointer; }
+  .master-text { flex: 1; min-width: 0; }
+  .master-title { font-size: 17px; font-weight: 600; }
+  .master-desc { color: var(--muted); font-size: 13px; }
+  .switch { position: relative; flex: 0 0 auto; width: 50px; height: 28px; display: inline-block; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .switch .track {
+    position: absolute; inset: 0; border-radius: 999px;
+    background: var(--line); transition: background 0.18s ease;
+  }
+  .switch .track::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+    border-radius: 50%; background: var(--panel);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s ease;
+  }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(22px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .off-note {
+    display: none;
+    margin-top: 14px; padding: 8px 12px;
+    border-radius: 8px; background: var(--inset); border: 1px dashed var(--line);
+    color: var(--muted); font-size: 13px;
+  }
+  .is-off .off-note { display: block; }
+  body.swap-disabled .tune-panel { opacity: 0.62; }
+
+  /* rate */
+  .rate-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .rate-value {
+    font-family: var(--serif); font-size: 32px; font-weight: 600;
+    line-height: 1; color: var(--accent); min-width: 96px;
+    font-variant-numeric: tabular-nums;
+  }
+  .rate-value small { font-size: 16px; font-weight: 500; margin-left: 2px; }
+  .range-wrap { flex: 1 1 220px; min-width: 180px; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 6px; border-radius: 999px; outline: none;
+    background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--fill, 50%), var(--line) var(--fill, 50%), var(--line) 100%);
+    cursor: pointer; margin: 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--panel); border: 2px solid var(--accent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--panel); border: 2px solid var(--accent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  }
+  input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+  .rate-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 4px; padding: 0 2px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .chip-btn {
+    font: inherit; font-size: 13px; cursor: pointer;
+    padding: 4px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--inset); color: var(--ink);
+  }
+  .chip-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .chip-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .chips .spacer { flex: 1; }
+
+  /* checkboxes */
+  .check-row { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+  .check-row input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    flex: 0 0 auto; width: 20px; height: 20px; margin: 2px 0 0;
+    border: 1.5px solid var(--line); border-radius: 6px; background: var(--panel);
+    cursor: pointer; position: relative;
+  }
+  .check-row input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+  .check-row input[type="checkbox"]:checked::after {
+    content: ""; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px;
+    border: solid var(--panel); border-width: 0 2px 2px 0; transform: rotate(42deg);
+  }
+  .check-row input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 8px; margin-top: 12px; }
+  .form-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--panel); cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .form-item:hover { border-color: var(--accent); }
+  .form-item input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    flex: 0 0 auto; width: 18px; height: 18px; margin: 2px 0 0;
+    border: 1.5px solid var(--line); border-radius: 5px; background: var(--panel); position: relative; cursor: pointer;
+  }
+  .form-item input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+  .form-item input[type="checkbox"]:checked::after {
+    content: ""; position: absolute; left: 5px; top: 1.5px; width: 5px; height: 9px;
+    border: solid var(--panel); border-width: 0 2px 2px 0; transform: rotate(42deg);
+  }
+  .form-item input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .form-item:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .form-item .f-label { font-weight: 600; font-size: 14px; line-height: 1.35; }
+  .form-item .f-desc { color: var(--muted); font-size: 12px; line-height: 1.4; margin-top: 1px; }
+
+  .warn-line {
+    display: none; margin-top: 12px; padding: 8px 12px; border-radius: 8px;
+    background: var(--accent-soft); color: var(--accent); font-size: 13px;
+  }
+  .warn-line.show { display: block; }
+
+  /* preview */
+  .preview-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pv {
+    display: inline-flex; align-items: baseline; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    background: var(--inset); border: 1px solid var(--line-soft);
+    font-size: 13px;
+  }
+  .pv b { font-weight: 600; color: var(--muted); font-size: 12px; }
+  .pv span { font-family: var(--serif); }
+  .pv.off { display: none; }
+  .preview-empty { color: var(--muted); font-size: 13px; display: none; }
+  .preview-empty.show { display: block; }
+
+  /* output panel */
+  .output { position: sticky; top: 20px; }
+  @media (max-width: 900px) { .output { position: static; } }
+  pre {
+    margin: 0 0 14px; padding: 14px 16px;
+    background: var(--inset); border: 1px solid var(--line); border-radius: 10px;
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.7;
+    overflow: auto; max-height: 540px; white-space: pre; tab-size: 2;
+    color: var(--ink);
+  }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button.btn {
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    padding: 9px 18px; border-radius: 10px; border: 1px solid transparent;
+    transition: filter 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  button.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  button.primary { background: var(--accent); color: #fffaf2; flex: 1 1 auto; }
+  button.primary:hover { filter: brightness(1.06); }
+  button.ghost { background: var(--panel); color: var(--ink); border-color: var(--line); }
+  button.ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .status { min-height: 20px; margin: 10px 0 0; font-size: 13px; color: var(--ok); }
+  .steps { margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line-soft); }
+  .steps h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  .steps ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; }
+  .steps li { margin: 2px 0; }
+  .steps code {
+    font-family: var(--mono); font-size: 12px; padding: 1px 5px;
+    border-radius: 4px; background: var(--inset); border: 1px solid var(--line-soft); color: var(--ink);
+  }
+  footer { margin-top: 22px; color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand">eggrolls 卡面 · 随机对调</div>
+    <h1>对调模式设置</h1>
+    <p class="lede">开关对调模式、调节每次翻面出现对调的概率、单独开关每种变形题面。调整后复制右侧配置，粘贴到正面模板的 <code>CONFIG()</code> 里即可。</p>
+  </header>
+
+  <div class="layout">
+    <div class="main-col">
+      <section class="panel" id="masterPanel">
+        <label class="master">
+          <span class="master-text">
+            <span class="master-title">对调模式</span>
+            <span class="master-desc" style="display:block">开启后，已学正向卡会在翻开正面时随机把题面换成假名 / 变形；关闭后与普通卡完全一致。</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" id="enable" checked aria-label="对调模式总开关">
+            <span class="track"></span>
+          </span>
+        </label>
+        <div class="off-note">对调模式已关闭。下方频率与变形设置仍会写入配置，暂不生效；重新打开开关即可恢复。</div>
+      </section>
+
+      <section class="panel tune-panel">
+        <div class="panel-head">
+          <div>
+            <h2>出现频率</h2>
+            <p class="hint">每次翻开正面独立随机，不是按卡片固定；同一张卡这次对调、下次可能不对调。</p>
+          </div>
+        </div>
+        <div class="rate-row">
+          <div class="rate-value"><span id="rateNum">50</span><small>%</small></div>
+          <div class="range-wrap">
+            <input type="range" id="rate" min="0" max="100" step="1" value="50" aria-label="对调出现频率（百分比）">
+            <div class="rate-scale"><span>0%（从不对调）</span><span>100%（每次都对调）</span></div>
+          </div>
+        </div>
+        <div class="chips" role="group" aria-label="频率快捷选项">
+          <button type="button" class="chip-btn" data-rate="20">20%</button>
+          <button type="button" class="chip-btn" data-rate="30">30%</button>
+          <button type="button" class="chip-btn" data-rate="50">50%</button>
+          <button type="button" class="chip-btn" data-rate="75">75%</button>
+          <button type="button" class="chip-btn" data-rate="100">100%</button>
+        </div>
+        <p class="hint" id="rateSentence" style="margin-top:10px">平均每 10 次翻面约 5 次对调。</p>
+      </section>
+
+      <section class="panel tune-panel">
+        <div class="panel-head">
+          <div>
+            <h2>变形题面</h2>
+            <p class="hint">对调时从已启用的变形中随机抽取一个，以假名显示；声调标记会隐藏。</p>
+          </div>
+          <div class="chips" style="margin-top:0">
+            <button type="button" class="chip-btn" id="allOn">全选</button>
+            <button type="button" class="chip-btn" id="allOff">全不选</button>
+          </div>
+        </div>
+        <div class="form-grid" id="formGrid"></div>
+
+        <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--line-soft)">
+          <label class="check-row">
+            <input type="checkbox" id="dictionary" checked>
+            <span>
+              <span style="font-weight:600">词典形假名（原形题面）</span>
+              <span class="hint" style="display:block">没有可用变形时（如名词 <b>気分 → きぶん</b>、片假名词 <b>ギター → ぎたー</b>），改显示词典形假名；关闭后这类词不会对调。</span>
+            </span>
+          </label>
+        </div>
+        <div class="warn-line" id="warnLine">所有题面来源均已关闭（全部变形关闭且词典形关闭），不会再有卡片对调。</div>
+      </section>
+
+      <section class="panel tune-panel">
+        <div class="panel-head">
+          <div>
+            <h2>题面示例</h2>
+            <p class="hint">当前配置下可能抽到的题面：掛かる（动词）/ 細かい（イ形）/ 静か（ナ形）/ 気分（名词）。</p>
+          </div>
+        </div>
+        <div class="preview-wrap" id="preview"></div>
+        <p class="preview-empty" id="previewEmpty">当前配置不会对调任何卡片。</p>
+      </section>
+    </div>
+
+    <aside class="output">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>配置片段</h2>
+            <p class="hint">替换 <code style="font-family:var(--mono);font-size:12px">CONFIG().settings</code> 里的 <code style="font-family:var(--mono);font-size:12px">swap: { … },</code> 整段。</p>
+          </div>
+        </div>
+        <pre id="outCode" tabindex="0" aria-label="生成的配置代码"></pre>
+        <div class="actions">
+          <button type="button" class="btn primary" id="copyBtn">复制配置</button>
+          <button type="button" class="btn ghost" id="resetBtn">恢复默认</button>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="steps">
+          <h3>应用步骤</h3>
+          <ol>
+            <li>打开 Anki → 工具 → 管理笔记类型 → <code>eggrolls-JLPT10k-v3</code> → 卡片</li>
+            <li>选择「卡片 1（日-中）」，在正面模板开头的 <code>CONFIG()</code> 里找到 <code>swap: { … },</code> 整段</li>
+            <li>用这里生成的片段替换整段，保存</li>
+            <li>配置随笔记类型同步：桌面端保存后同步一次，AnkiDroid 也会生效</li>
+          </ol>
+        </div>
+      </section>
+      <footer>
+        设置只影响带 <code>$swap_demo</code> 标签的已学正向卡；只改模板即可，无需插件。本页面离线运行，数据不会上传。
+      </footer>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict'
+  var STORAGE_KEY = 'eggrollsCardSwapSettings'
+  var DEFAULTS = {
+    enable: true,
+    rate: 50,
+    dictionary: true,
+    forms: {
+      'ます形': true, 'て形': true, 'た形': true, 'ない形': true, 'ば形': true,
+      '可能形': true, '受身形': true, '使役形': true, '意向形': true,
+      '否定形': true, '過去形': true, '副詞形': true, '連用形': true
+    }
+  }
+  var FORMS = [
+    { key: 'ます形', desc: '动词 · 礼貌体', sample: 'かかります' },
+    { key: 'て形', desc: '动词 / イ形 / ナ形', sample: 'かかって' },
+    { key: 'た形', desc: '动词 · 过去', sample: 'かかった' },
+    { key: 'ない形', desc: '动词 · 否定', sample: 'かからない' },
+    { key: 'ば形', desc: '动词 / イ形 / ナ形 · 假定', sample: 'かかれば' },
+    { key: '可能形', desc: '动词 · 可能', sample: 'かかれる' },
+    { key: '受身形', desc: '动词 · 被动', sample: 'かかられる' },
+    { key: '使役形', desc: '动词 · 使役', sample: 'かからせる' },
+    { key: '意向形', desc: '动词 · 意志', sample: 'かかろう' },
+    { key: '否定形', desc: 'イ形 / ナ形 · 否定', sample: 'こまかくない' },
+    { key: '過去形', desc: 'イ形 / ナ形 · 过去', sample: 'こまかかった' },
+    { key: '副詞形', desc: 'イ形 · 副词形', sample: 'こまかく' },
+    { key: '連用形', desc: 'ナ形 · 连用形', sample: 'しずかに' }
+  ]
+
+  var state = loadState()
+  var grid = document.getElementById('formGrid')
+  var preview = document.getElementById('preview')
+  var els = {
+    enable: document.getElementById('enable'),
+    rate: document.getElementById('rate'),
+    rateNum: document.getElementById('rateNum'),
+    rateSentence: document.getElementById('rateSentence'),
+    dictionary: document.getElementById('dictionary'),
+    warnLine: document.getElementById('warnLine'),
+    previewEmpty: document.getElementById('previewEmpty'),
+    outCode: document.getElementById('outCode'),
+    status: document.getElementById('status'),
+    masterPanel: document.getElementById('masterPanel'),
+    copyBtn: document.getElementById('copyBtn'),
+    resetBtn: document.getElementById('resetBtn')
+  }
+
+  function cloneDefaults() {
+    var out = { enable: DEFAULTS.enable, rate: DEFAULTS.rate, dictionary: DEFAULTS.dictionary, forms: {} }
+    for (var i = 0; i < FORMS.length; i++) out.forms[FORMS[i].key] = DEFAULTS.forms[FORMS[i].key]
+    return out
+  }
+
+  function sanitize(raw) {
+    var s = cloneDefaults()
+    if (!raw || typeof raw !== 'object') return s
+    if (typeof raw.enable === 'boolean') s.enable = raw.enable
+    if (typeof raw.dictionary === 'boolean') s.dictionary = raw.dictionary
+    var r = Number(raw.rate)
+    if (!isNaN(r)) s.rate = Math.max(0, Math.min(100, Math.round(r)))
+    if (raw.forms && typeof raw.forms === 'object') {
+      for (var i = 0; i < FORMS.length; i++) {
+        var k = FORMS[i].key
+        if (typeof raw.forms[k] === 'boolean') s.forms[k] = raw.forms[k]
+      }
+    }
+    return s
+  }
+
+  function loadState() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY)
+      if (raw) return sanitize(JSON.parse(raw))
+    } catch (e) {}
+    return cloneDefaults()
+  }
+
+  function saveState() {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)) } catch (e) {}
+  }
+
+  function buildGrid() {
+    for (var i = 0; i < FORMS.length; i++) {
+      var f = FORMS[i]
+      var item = document.createElement('label')
+      item.className = 'form-item'
+      item.innerHTML =
+        '<input type="checkbox" data-form="' + f.key + '">' +
+        '<span><span class="f-label">' + f.key + '</span>' +
+        '<span class="f-desc">' + f.desc + '</span></span>'
+      grid.appendChild(item)
+    }
+    var pvDict = document.createElement('span')
+    pvDict.className = 'pv'
+    pvDict.dataset.preview = '__dict__'
+    pvDict.innerHTML = '<b>词典形</b><span>かかる · きぶん · ぎたー</span>'
+    preview.appendChild(pvDict)
+    for (var j = 0; j < FORMS.length; j++) {
+      var pv = document.createElement('span')
+      pv.className = 'pv'
+      pv.dataset.preview = FORMS[j].key
+      pv.innerHTML = '<b>' + FORMS[j].key + '</b><span>' + FORMS[j].sample + '</span>'
+      preview.appendChild(pv)
+    }
+  }
+
+  function renderCode() {
+    var lines = []
+    lines.push('      swap: {')
+    lines.push('        enable: ' + state.enable + ',')
+    lines.push('        rate: ' + state.rate + ',')
+    lines.push('        dictionary: ' + state.dictionary + ',')
+    lines.push('        forms: {')
+    for (var i = 0; i < FORMS.length; i++) {
+      var k = FORMS[i].key
+      lines.push("          '" + k + "': " + (state.forms[k] ? 'true' : 'false') + ',')
+    }
+    lines.push('        },')
+    lines.push('      },')
+    return lines.join('\n')
+  }
+
+  function enabledFormCount() {
+    var n = 0
+    for (var i = 0; i < FORMS.length; i++) if (state.forms[FORMS[i].key]) n++
+    return n
+  }
+
+  function render() {
+    els.enable.checked = state.enable
+    els.masterPanel.classList.toggle('is-off', !state.enable)
+    document.body.classList.toggle('swap-disabled', !state.enable)
+
+    els.rate.value = String(state.rate)
+    els.rateNum.textContent = String(state.rate)
+    els.rate.style.setProperty('--fill', state.rate + '%')
+    var presetBtns = document.querySelectorAll('.chip-btn[data-rate]')
+    for (var i = 0; i < presetBtns.length; i++) {
+      presetBtns[i].setAttribute('aria-pressed', Number(presetBtns[i].dataset.rate) === state.rate ? 'true' : 'false')
+    }
+    var per10 = state.rate / 10
+    var sentence
+    if (state.rate === 0) sentence = '不会出现对调，相当于只保留普通卡面。'
+    else if (state.rate === 100) sentence = '每次翻开正面都会对调。'
+    else sentence = '平均每 10 次翻面约 ' + (Math.round(per10 * 10) / 10) + ' 次对调。'
+    els.rateSentence.textContent = sentence + (state.enable ? '' : '（对调模式已关闭）')
+
+    els.dictionary.checked = state.dictionary
+
+    var boxes = grid.querySelectorAll('input[data-form]')
+    for (var b = 0; b < boxes.length; b++) {
+      boxes[b].checked = !!state.forms[boxes[b].dataset.form]
+    }
+
+    var n = enabledFormCount()
+    els.warnLine.classList.toggle('show', n === 0 && !state.dictionary)
+
+    var pvs = preview.querySelectorAll('.pv')
+    var any = false
+    for (var p = 0; p < pvs.length; p++) {
+      var key = pvs[p].dataset.preview
+      var on = key === '__dict__' ? state.dictionary : !!state.forms[key]
+      pvs[p].classList.toggle('off', !on)
+      if (on) any = true
+    }
+    els.previewEmpty.classList.toggle('show', !any)
+
+    els.outCode.textContent = renderCode()
+  }
+
+  // events
+  els.enable.addEventListener('change', function () { state.enable = this.checked; commit() })
+  els.rate.addEventListener('input', function () { state.rate = Number(this.value); commit() })
+  els.dictionary.addEventListener('change', function () { state.dictionary = this.checked; commit() })
+  grid.addEventListener('change', function (ev) {
+    var t = ev.target
+    if (t && t.dataset && t.dataset.form) { state.forms[t.dataset.form] = t.checked; commit() }
+  })
+  var preset = document.querySelectorAll('.chip-btn[data-rate]')
+  for (var i = 0; i < preset.length; i++) {
+    preset[i].addEventListener('click', function () { state.rate = Number(this.dataset.rate); commit() })
+  }
+  document.getElementById('allOn').addEventListener('click', function () {
+    for (var i = 0; i < FORMS.length; i++) state.forms[FORMS[i].key] = true
+    commit()
+  })
+  document.getElementById('allOff').addEventListener('click', function () {
+    for (var i = 0; i < FORMS.length; i++) state.forms[FORMS[i].key] = false
+    commit()
+  })
+  els.resetBtn.addEventListener('click', function () {
+    state = cloneDefaults()
+    commit()
+    setStatus('已恢复默认设置。')
+  })
+  els.copyBtn.addEventListener('click', function () {
+    var text = renderCode()
+    function done() {
+      setStatus('已复制。粘贴到正面模板 CONFIG() 的 swap 配置位置并保存。')
+      els.copyBtn.textContent = '已复制'
+      window.setTimeout(function () { els.copyBtn.textContent = '复制配置' }, 1800)
+    }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea')
+        ta.value = text
+        ta.setAttribute('readonly', '')
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        var ok = document.execCommand('copy')
+        document.body.removeChild(ta)
+        if (ok) { done(); return }
+      } catch (e) {}
+      setStatus('浏览器不允许自动复制，请手动选中上方代码复制。')
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback)
+    } else {
+      fallback()
+    }
+  })
+
+  var statusTimer = null
+  function setStatus(msg) {
+    els.status.textContent = msg
+    if (statusTimer) window.clearTimeout(statusTimer)
+    statusTimer = window.setTimeout(function () { els.status.textContent = '' }, 5000)
+  }
+
+  function commit() {
+    saveState()
+    render()
+  }
+
+  buildGrid()
+  render()
+})()
+</script>
+</body>
+</html>

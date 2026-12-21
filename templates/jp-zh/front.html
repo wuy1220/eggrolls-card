@@ -67,6 +67,26 @@
   function CONFIG() {
     // --- 以下为设置里的预设项，根据个人需求调整 --- //
     const settings = {
+      swap: {               // 随机对调模式
+        enable: true,       // 总开关: true 开启 | false 关闭（关闭后与普通卡完全一致）
+        rate: 50,           // 对调出现频率 0-100（%）：每次翻开正面重新随机
+        dictionary: true,   // 无可用变形时显示词典形假名（原形题面）；false 则这类词不对调
+        forms: {            // 各变形题面单独开关: true 开启 | false 关闭
+          'ます形': true,
+          'て形': true,
+          'た形': true,
+          'ない形': true,
+          'ば形': true,
+          '可能形': true,
+          '受身形': true,
+          '使役形': true,
+          '意向形': true,
+          '否定形': true,
+          '過去形': true,
+          '副詞形': true,
+          '連用形': true,
+        },
+      },
       lang: 'zh-Hans',      // 显示语言: 'zh-Hans' 简体中文 | 'zh-Hant' 繁体中文
       dict: {
         ios: 'moji',        // 在 iOS 使用 MOji 辞書
@@ -566,7 +586,7 @@
   setAnkiWebAudio()
 </script>
 
-<!-- swap-demo-v7 -->
+<!-- swap-demo-v8 -->
 <script>
   (function () {
 // Conjugation engine for eggrolls deck drill (D). Pure functions; no DOM.
@@ -781,6 +801,35 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
     var STORE_KEY = 'eggrollsSwap|' + noteId
     var TTL_MS = 30 * 60 * 1000
 
+    // Settings come from CONFIG().settings.swap (template CONFIG block).
+    // Missing keys keep the previous behaviour (enabled, 50%, all forms).
+    var _cfg = null
+    function swapCfg() {
+      if (_cfg) return _cfg
+      var d = { enable: true, rate: 50, dictionary: true, forms: {} }
+      try {
+        if (typeof CONFIG === 'function') {
+          var c = CONFIG().settings.swap
+          if (c) {
+            if (typeof c.enable === 'boolean') d.enable = c.enable
+            var r = Number(c.rate)
+            if (!isNaN(r)) d.rate = Math.max(0, Math.min(100, r))
+            if (typeof c.dictionary === 'boolean') d.dictionary = c.dictionary
+            if (c.forms) for (var k in c.forms) {
+              if (Object.prototype.hasOwnProperty.call(c.forms, k)) d.forms[k] = !!c.forms[k]
+            }
+          }
+        }
+      } catch (e) {}
+      _cfg = d
+      return d
+    }
+
+    // A form label is on unless explicitly set to false / 0 in settings.
+    function formOn(label) {
+      return swapCfg().forms[label] !== false
+    }
+
     function katakanaOnly() {
       return !HAS_KANJI.test(kanji) && HAS_KATAKANA.test(kanji)
     }
@@ -793,6 +842,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
     }
 
     function eligible() {
+      if (!swapCfg().enable) return false
       if (tags.indexOf(SWAP_TAG) < 0 || !kanji) return false
       if (HAS_KANJI.test(kanji)) {
         // kanji words need a pure-kana reading (skip romaji/gloss readings)
@@ -896,12 +946,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
     function pickFormIndex(map) {
       var info = inflectInfo()
       if (!map || !info) return -1
-      var idx = Math.floor(Math.random() * info.forms.length)
-      var f = info.forms[idx]
-      if (!f || !f.answer) return -1
-      var out = toKana(f.answer, map)
-      if (!out || KANJI_ANY.test(out) || out === reading()) return -1
-      return idx
+      var seen = {}
+      var cand = []
+      for (var i = 0; i < info.forms.length; i++) {
+        var f = info.forms[i]
+        if (!f || !f.answer) continue
+        if (!formOn(f.label)) continue
+        var out = toKana(f.answer, map)
+        if (!out || KANJI_ANY.test(out) || out === reading()) continue
+        if (seen[out]) continue
+        seen[out] = true
+        cand.push(i)
+      }
+      if (!cand.length) return -1
+      return cand[Math.floor(Math.random() * cand.length)]
     }
 
     function formKana(map, idx) {
@@ -940,7 +998,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       }
       // Front side: fresh roll every showing.
       var d = { swap: false, form: -1 }
-      if (Math.random() < 0.5) d = { swap: true, form: pickFormIndex(KANA_MAP) }
+      var cfg = swapCfg()
+      if (Math.random() * 100 < cfg.rate) {
+        var idx = pickFormIndex(KANA_MAP)
+        if (idx >= 0 || cfg.dictionary) d = { swap: true, form: idx }
+      }
       storeSet((d.swap ? 'S' + d.form : 'N') + '|' + new Date().getTime())
       return d
     }
