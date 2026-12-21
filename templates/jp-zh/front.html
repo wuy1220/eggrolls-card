@@ -586,12 +586,15 @@
   setAnkiWebAudio()
 </script>
 
-<!-- swap-demo-v8 -->
+<!-- swap-demo-v9 -->
 <script>
   (function () {
 // Conjugation engine for eggrolls deck drill (D). Pure functions; no DOM.
 // Works on the surface (kanji) form; all verbs/adjs in the deck carry okurigana
 // except irregulars handled explicitly.
+// build(pos, word, reading) also fills form.kana (reading-aware kana answer)
+// when the dictionary reading is supplied, so irregular readings such as
+// 来る -> きます / こない are not derived from a static kanji->kana map.
 var DrillEngine = (function () {
   var GODAN = {
     'う': ['わ', 'い', 'え', 'お', 'って', 'った'],
@@ -604,21 +607,44 @@ var DrillEngine = (function () {
     'む': ['ま', 'み', 'め', 'も', 'んで', 'んだ'],
     'る': ['ら', 'り', 'れ', 'ろ', 'って', 'った']
   };
-  // kana -> row mates for i-adj? not needed.
 
   function endsWith(s, suf) {
     return s.length >= suf.length && s.slice(s.length - suf.length) === suf;
   }
-
-  var HONORIFIC = ['おっしゃる', 'くださる', 'いらっしゃる', 'なさる', 'ござる'];
-  var U_EXCEPT = ['問う', '請う', '乞う', '厭う'];
 
   function endsWithAny(s, arr) {
     for (var k = 0; k < arr.length; k++) if (endsWith(s, arr[k])) return true;
     return false;
   }
 
-  function godanForms(word, kana) {
+  function toHira(s) {
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      out += (c >= 0x30a1 && c <= 0x30f6) ? String.fromCharCode(c - 0x60) : s.charAt(i);
+    }
+    return out;
+  }
+
+  // Normalize a dictionary reading to hiragana; '' when it is not pure kana.
+  function normKana(r) {
+    if (typeof r !== 'string') return '';
+    r = toHira(r.replace(/[\s\u3000]/g, '').trim());
+    if (!r) return '';
+    return /^[\u3041-\u309f\u30fc]+$/.test(r) ? r : '';
+  }
+
+  function setKana(forms, arr) {
+    if (!arr || arr.length !== forms.length) return;
+    for (var i = 0; i < forms.length; i++) forms[i].kana = arr[i];
+  }
+
+  // Honorific 五段 verbs (ます形 uses い instead of the row's i-form).
+  // 下さる is the kanji spelling of くださる.
+  var HONORIFIC = ['おっしゃる', 'くださる', 'いらっしゃる', 'なさる', 'ござる', '下さる'];
+  var U_EXCEPT = ['問う', '請う', '乞う', '厭う'];
+
+  function godanForms(word, kana, reading) {
     if (kana.length < 2) return null;
     var last = kana.slice(-1);
     var row = GODAN[last];
@@ -626,8 +652,8 @@ var DrillEngine = (function () {
     var stem = word.slice(0, -1);
     var a = row[0], i = row[1], e = row[2], o = row[3], te = row[4], ta = row[5];
     var isIku = (word === '行く' || word === 'いく');
-    var isHon = endsWithAny(word, HONORIFIC);
-    var isUEx = endsWithAny(word, U_EXCEPT);
+    var isHon = endsWithAny(word, HONORIFIC) || endsWithAny(kana, HONORIFIC);
+    var isUEx = endsWithAny(word, U_EXCEPT) || endsWithAny(kana, U_EXCEPT);
     if (isHon) { i = 'い'; }
     if (isUEx) { te = 'うて'; ta = 'うた'; }
     var forms = [
@@ -641,10 +667,22 @@ var DrillEngine = (function () {
       { label: '使役形', answer: stem + a + 'せる', rule: '語尾「' + last + '」→「' + a + '」＋せる' },
       { label: '意向形', answer: stem + o + 'う', rule: '語尾「' + last + '」→「' + o + '」＋う' }
     ];
+    var r = normKana(reading);
+    if (r && r.length >= 2 && r.slice(-1) === last && GODAN[r.slice(-1)]) {
+      var rs = r.slice(0, -1);
+      var ki = isHon ? 'い' : row[1];
+      var kte = isIku ? 'って' : (isUEx ? 'うて' : row[4]);
+      var kta = isIku ? 'った' : (isUEx ? 'うた' : row[5]);
+      setKana(forms, [
+        rs + ki + 'ます', rs + kte, rs + kta, rs + row[0] + 'ない',
+        rs + row[2] + 'ば', rs + row[2] + 'る', rs + row[0] + 'れる',
+        rs + row[0] + 'せる', rs + row[3] + 'う'
+      ]);
+    }
     return { type: 'verb', klass: '五段活用', forms: forms };
   }
 
-  function ichidanForms(word) {
+  function ichidanForms(word, reading) {
     if (!endsWith(word, 'る')) return null;
     var stem = word.slice(0, -1);
     var forms = [
@@ -658,10 +696,18 @@ var DrillEngine = (function () {
       { label: '使役形', answer: stem + 'させる', rule: '去る＋させる' },
       { label: '意向形', answer: stem + 'よう', rule: '去る＋よう' }
     ];
+    var r = normKana(reading);
+    if (r && endsWith(r, 'る')) {
+      var rs = r.slice(0, -1);
+      setKana(forms, [
+        rs + 'ます', rs + 'て', rs + 'た', rs + 'ない', rs + 'れば',
+        rs + 'られる', rs + 'られる', rs + 'させる', rs + 'よう'
+      ]);
+    }
     return { type: 'verb', klass: '一段活用', forms: forms };
   }
 
-  function suruForms(word) {
+  function suruForms(word, reading) {
     var stem = word.slice(0, -2);
     var forms = [
       { label: 'ます形', answer: stem + 'します', rule: 'する → します' },
@@ -674,45 +720,51 @@ var DrillEngine = (function () {
       { label: '意向形', answer: stem + 'しよう', rule: 'する → しよう' }
     ];
     if (word === 'する') forms.splice(5, 0, { label: '可能形', answer: 'できる', rule: 'する → できる（特殊）' });
+    var r = normKana(reading);
+    if (r && endsWith(r, 'する')) {
+      var rs = r.slice(0, -2);
+      var kanas = [
+        rs + 'します', rs + 'して', rs + 'した', rs + 'しない', rs + 'すれば',
+        rs + 'される', rs + 'させる', rs + 'しよう'
+      ];
+      // する itself has the suppletive potential できる; compound する verbs
+      // (関する / 対する ...) do not all take できる, so do not invent one.
+      if (word === 'する') kanas.splice(5, 0, rs + 'できる');
+      setKana(forms, kanas);
+    }
     return { type: 'verb', klass: 'サ行変格（する）', forms: forms };
   }
 
-  function kuruForms(word) {
+  function kuruForms(word, reading) {
     var kanji = endsWith(word, '来る');
-    var prefix = word.slice(0, kanji ? -2 : -2);
-    var f;
-    if (kanji) {
-      f = [
-        ['ます形', '来ます', '来る → 来ます'],
-        ['て形', '来て', '来る → 来て'],
-        ['た形', '来た', '来る → 来た'],
-        ['ない形', '来ない', '来る → 来ない'],
-        ['ば形', '来れば', '来る → 来れば'],
-        ['可能形', '来られる', '来る → 来られる'],
-        ['受身形', '来られる', '来る → 来られる'],
-        ['使役形', '来させる', '来る → 来させる'],
-        ['意向形', '来よう', '来る → 来よう']
-      ];
-    } else {
-      f = [
-        ['ます形', 'きます', 'くる → きます'],
-        ['て形', 'きて', 'くる → きて'],
-        ['た形', 'きた', 'くる → きた'],
-        ['ない形', 'こない', 'くる → こない'],
-        ['ば形', 'くれば', 'くる → くれば'],
-        ['可能形', 'こられる', 'くる → こられる'],
-        ['受身形', 'こられる', 'くる → こられる'],
-        ['使役形', 'こさせる', 'くる → こさせる'],
-        ['意向形', 'こよう', 'くる → こよう']
-      ];
+    var prefix = word.slice(0, -2);
+    var suffix = kanji
+      ? ['来ます', '来て', '来た', '来ない', '来れば', '来られる', '来られる', '来させる', '来よう']
+      : ['きます', 'きて', 'きた', 'こない', 'くれば', 'こられる', 'こられる', 'こさせる', 'こよう'];
+    var labels = ['ます形', 'て形', 'た形', 'ない形', 'ば形', '可能形', '受身形', '使役形', '意向形'];
+    var rules = kanji
+      ? ['来る → 来ます', '来る → 来て', '来る → 来た', '来る → 来ない', '来る → 来れば',
+         '来る → 来られる', '来る → 来られる', '来る → 来させる', '来る → 来よう']
+      : ['くる → きます', 'くる → きて', 'くる → きた', 'くる → こない', 'くる → くれば',
+         'くる → こられる', 'くる → こられる', 'くる → こさせる', 'くる → こよう'];
+    var forms = [];
+    for (var i = 0; i < labels.length; i++) {
+      forms.push({ label: labels[i], answer: prefix + suffix[i], rule: rules[i] });
     }
-    var forms = f.map(function (x) {
-      return { label: x[0], answer: prefix + x[1], rule: x[2] };
-    });
+    // 来る is the canonical reading-changing irregular: 来ます=きます,
+    // 来ない=こない, 来られる=こられる ... derive kana from the reading.
+    var r = normKana(reading);
+    if (r && endsWith(r, 'くる')) {
+      var rp = r.slice(0, -2);
+      setKana(forms, [
+        rp + 'きます', rp + 'きて', rp + 'きた', rp + 'こない', rp + 'くれば',
+        rp + 'こられる', rp + 'こられる', rp + 'こさせる', rp + 'こよう'
+      ]);
+    }
     return { type: 'verb', klass: 'カ行変格（くる）', forms: forms };
   }
 
-  function iadjForms(word) {
+  function iadjForms(word, reading) {
     var stem;
     if (word === 'いい') stem = 'よ';
     else if (word === 'かっこいい') stem = 'かっこよ';
@@ -725,10 +777,20 @@ var DrillEngine = (function () {
       { label: 'ば形', answer: stem + 'ければ', rule: 'い → ければ' + (irregular ? '（いい → よければ）' : '') },
       { label: '副詞形', answer: stem + 'く', rule: 'い → く' + (irregular ? '（いい → よく）' : '') }
     ];
+    var r = normKana(reading);
+    if (r && endsWith(r, 'い')) {
+      var rs;
+      if (r === 'いい') rs = 'よ';
+      else if (r === 'かっこいい') rs = 'かっこよ';
+      else rs = r.slice(0, -1);
+      setKana(forms, [
+        rs + 'くない', rs + 'かった', rs + 'くて', rs + 'ければ', rs + 'く'
+      ]);
+    }
     return { type: 'iadj', klass: 'イ形容詞', forms: forms };
   }
 
-  function naadjForms(word) {
+  function naadjForms(word, reading) {
     var stem = word;
     var forms = [
       { label: '否定形', answer: stem + 'ではない', rule: '語幹＋ではない（／じゃない）' },
@@ -737,6 +799,12 @@ var DrillEngine = (function () {
       { label: 'ば形', answer: stem + 'なら', rule: '語幹＋なら（ば）' },
       { label: '連用形', answer: stem + 'に', rule: '語幹＋に' }
     ];
+    var r = normKana(reading);
+    if (r) {
+      setKana(forms, [
+        r + 'ではない', r + 'だった', r + 'で', r + 'なら', r + 'に'
+      ]);
+    }
     return { type: 'naadj', klass: 'ナ形容詞', forms: forms };
   }
 
@@ -749,7 +817,8 @@ var DrillEngine = (function () {
   }
 
   // pos: VocabPoS text, e.g. '他動1', '名・自動3', 'イ形', 'ナ形・名'
-  function classify(pos, rawWord) {
+  // reading: optional VocabFurigana (dictionary reading, kana)
+  function classify(pos, rawWord, reading) {
     pos = (pos || '').trim();
     var word = cleanWord(rawWord);
     if (!word) return null;
@@ -759,25 +828,27 @@ var DrillEngine = (function () {
     if (pos.indexOf('動') >= 0 || pos.indexOf('动') >= 0) {
       var m = pos.match(/(?:他動|自動|自他動|動|动)([123])/);
       var cls = m ? m[1] : null;
-      if (cls === '1') r = godanForms(word, word);
-      else if (cls === '2') r = ichidanForms(word);
+      if (cls === '1') r = godanForms(word, word, reading);
+      else if (cls === '2') r = ichidanForms(word, reading);
       else if (cls === '3') {
-        if (endsWith(word, 'する')) r = suruForms(word);
-        else if (endsWith(word, 'くる') || endsWith(word, '来る')) r = kuruForms(word);
+        if (endsWith(word, 'する')) r = suruForms(word, reading);
+        else if (endsWith(word, 'くる') || endsWith(word, '来る')) r = kuruForms(word, reading);
       } else {
-        if (endsWith(word, 'する')) r = suruForms(word);
-        else if (endsWith(word, 'くる') || endsWith(word, '来る')) r = kuruForms(word);
-        else if (endsWith(word, 'る')) r = ichidanForms(word);
-        else r = godanForms(word, word);
+        if (endsWith(word, 'する')) r = suruForms(word, reading);
+        else if (endsWith(word, 'くる') || endsWith(word, '来る')) r = kuruForms(word, reading);
+        else if (endsWith(word, 'る')) r = ichidanForms(word, reading);
+        else r = godanForms(word, word, reading);
       }
     }
-    if (!r && pos.indexOf('イ形') >= 0) r = iadjForms(word);
-    if (!r && pos.indexOf('ナ形') >= 0) r = naadjForms(word);
+    if (!r && pos.indexOf('カ変') >= 0) r = kuruForms(word, reading);
+    if (!r && pos.indexOf('サ変') >= 0) r = suruForms(word, reading);
+    if (!r && pos.indexOf('イ形') >= 0) r = iadjForms(word, reading);
+    if (!r && pos.indexOf('ナ形') >= 0) r = naadjForms(word, reading);
     return r;
   }
 
-  function build(pos, word) {
-    return classify(pos, word);
+  function build(pos, word, reading) {
+    return classify(pos, word, reading);
   }
 
   return { build: build, classify: classify };
@@ -938,21 +1009,30 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
     function inflectInfo() {
       if (typeof DrillEngine === 'undefined') return null
       var info = null
-      try { info = DrillEngine.build(pos, kanji) } catch (e) { return null }
+      try { info = DrillEngine.build(pos, kanji, kana) } catch (e) { return null }
       if (!info || !info.forms || !info.forms.length) return null
       return info
     }
 
+    // Kana output of a form: the engine's reading-aware kana when available
+    // (handles irregular readings such as 来る -> きます / こない), else the
+    // static kanji->kana map fallback.
+    function formOut(f, map) {
+      if (!f) return ''
+      if (f.kana) return f.kana
+      return map ? toKana(f.answer, map) : ''
+    }
+
     function pickFormIndex(map) {
       var info = inflectInfo()
-      if (!map || !info) return -1
+      if (!info) return -1
       var seen = {}
       var cand = []
       for (var i = 0; i < info.forms.length; i++) {
         var f = info.forms[i]
         if (!f || !f.answer) continue
         if (!formOn(f.label)) continue
-        var out = toKana(f.answer, map)
+        var out = formOut(f, map)
         if (!out || KANJI_ANY.test(out) || out === reading()) continue
         if (seen[out]) continue
         seen[out] = true
@@ -963,17 +1043,107 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
     }
 
     function formKana(map, idx) {
-      if (idx < 0 || !map) return null
+      if (idx < 0) return null
       var info = inflectInfo()
       if (!info || !info.forms || idx >= info.forms.length) return null
       var f = info.forms[idx]
       if (!f || !f.answer) return null
-      var out = toKana(f.answer, map)
+      var out = formOut(f, map)
       if (!out || KANJI_ANY.test(out) || out === reading()) return null
       return out
     }
 
     var KANA_MAP = katakanaOnly() ? buildKataMap(kanji) : buildKanaMap(kanji, kana)
+
+    function endsWithText(s, suf) {
+      return s.length >= suf.length && s.slice(s.length - suf.length) === suf
+    }
+
+    // 来る (and compounds ending in 来る) changes the reading of 来 with each
+    // conjugation (きます / こない / くれば ...); the static kanji->kana map
+    // cannot express that, so sentence occurrences are handled contextually.
+    // 出来る (できる) ends in 来る but is not カ変, hence the reading check.
+    var IS_KURU = !katakanaOnly() && endsWithText(toHira(kana), 'くる') &&
+      (endsWithText(kanji, '来る') || endsWithText(kanji, 'くる'))
+
+    function buildSentMap() {
+      if (!KANA_MAP) return null
+      if (!IS_KURU) return KANA_MAP
+      var out = {}
+      for (var k in KANA_MAP) {
+        if (Object.prototype.hasOwnProperty.call(KANA_MAP, k) && k.indexOf('来') < 0) out[k] = KANA_MAP[k]
+      }
+      return out
+    }
+    var SENT_MAP = buildSentMap()
+
+    // Reading of 来 given the kana right after it inside a sentence.
+    function kuruReadingAfter(rest) {
+      if (rest.indexOf('れば') === 0) return 'く'
+      if (rest.indexOf('る') === 0) return 'く'
+      if (rest.indexOf('れ') === 0) return 'こ'
+      if (rest.indexOf('られ') === 0) return 'こ'
+      if (rest.indexOf('させ') === 0) return 'こ'
+      if (rest.indexOf('な') === 0) return 'こ'
+      if (rest.indexOf('よう') === 0) return 'こ'
+      if (rest.indexOf('い') === 0) return 'こ'
+      if (rest.indexOf('ず') === 0 || rest.indexOf('ぬ') === 0 || rest.indexOf('ね') === 0) return 'こ'
+      if (/^[\u3041-\u309f]/.test(rest)) return 'き'
+      return ''
+    }
+
+    function kuruSentence(s) {
+      if (s.indexOf('来') < 0) return s
+      var out = ''
+      for (var i = 0; i < s.length; i++) {
+        var ch = s.charAt(i)
+        if (ch === '来') {
+          var prev = i > 0 ? s.charAt(i - 1) : ''
+          var next = i + 1 < s.length ? s.charAt(i + 1) : ''
+          if (!(prev && HAS_KANJI.test(prev)) && !(next && HAS_KANJI.test(next))) {
+            var rd = kuruReadingAfter(s.slice(i + 1))
+            if (rd) { out += rd; continue }
+          }
+        }
+        out += ch
+      }
+      return out
+    }
+
+    function isKataChar(c) { return /[\u30a1-\u30fa\u30fc]/.test(c) }
+
+    // Replace a kanji/katakana key only when it is not embedded in a larger
+    // kanji/katakana run (avoids e.g. 来 in 来週, 見 in 意見).
+    function replaceBounded(s, key, val) {
+      var kataKey = /^[\u30a1-\u30fa\u30fc]+$/.test(key)
+      var out = ''
+      var from = 0
+      var idx = s.indexOf(key)
+      while (idx >= 0) {
+        var prev = idx > 0 ? s.charAt(idx - 1) : ''
+        var next = s.charAt(idx + key.length)
+        var blocked = kataKey
+          ? (prev && isKataChar(prev)) || (next && isKataChar(next))
+          : (prev && HAS_KANJI.test(prev)) || (next && HAS_KANJI.test(next))
+        if (blocked) {
+          idx = s.indexOf(key, idx + key.length)
+          continue
+        }
+        out += s.slice(from, idx) + val
+        from = idx + key.length
+        idx = s.indexOf(key, from)
+      }
+      return out + s.slice(from)
+    }
+
+    function toKanaSentence(text, map) {
+      var keys = []
+      for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && k) keys.push(k)
+      keys.sort(function (a, b) { return b.length - a.length })
+      var s = text
+      for (var i = 0; i < keys.length; i++) s = replaceBounded(s, keys[i], map[keys[i]])
+      return s
+    }
 
     // null until boot(); decided once per showing.
     var DEC = null
@@ -1007,31 +1177,43 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       return d
     }
 
-    function collectTextNodes(el, out) {
+    // Collect text nodes with a flag telling whether they sit inside the <b>
+    // markup that SentFurigana wraps around the target word in each sentence.
+    function collectTextNodes(el, inB, out) {
       for (var c = el.firstChild; c; c = c.nextSibling) {
-        if (c.nodeType === 3) out.push(c)
+        if (c.nodeType === 3) out.push([c, inB])
         else if (c.nodeType === 1) {
           var nm = c.nodeName.toLowerCase()
-          if (nm !== 'rt' && nm !== 'rp') collectTextNodes(c, out)
+          if (nm !== 'rt' && nm !== 'rp') collectTextNodes(c, inB || nm === 'b', out)
         }
       }
     }
 
     function swapSentenceText(map) {
-      var keys = []
-      for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && k) keys.push(k)
-      keys.sort(function (a, b) { return b.length - a.length })
-      if (!keys.length) return
+      var hasMap = false
+      if (map) for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && k) { hasMap = true; break }
+      if (!hasMap && !IS_KURU) return
       var els = document.querySelectorAll('#FrontSide .SentenceList .SentKanji')
       for (var i = 0; i < els.length; i++) {
         var nodes = []
-        collectTextNodes(els[i], nodes)
+        collectTextNodes(els[i], false, nodes)
         for (var n = 0; n < nodes.length; n++) {
-          var s = nodes[n].nodeValue
-          for (var ki = 0; ki < keys.length; ki++) {
-            if (s.indexOf(keys[ki]) >= 0) s = s.split(keys[ki]).join(map[keys[ki]])
+          var nd = nodes[n]
+          var s = nd[0].nodeValue
+          var t = s
+          if (nd[1]) {
+            // Inside <b>: this is the target word itself, so convert its
+            // kanji runs directly (neighbours may be kanji from other words,
+            // e.g. 一切<b>問わ</b>ない).
+            if (hasMap) t = toKana(t, map)
+            if (IS_KURU) t = kuruSentence(t)
+          } else {
+            // Outside <b>: only convert isolated occurrences, never a kanji
+            // run embedded in another compound (来週 / 出来る / 意見 ...).
+            if (hasMap) t = toKanaSentence(t, map)
+            if (IS_KURU) t = kuruSentence(t)
           }
-          if (s !== nodes[n].nodeValue) nodes[n].nodeValue = s
+          if (t !== s) nd[0].nodeValue = t
         }
       }
     }
@@ -1058,7 +1240,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
         if (inflected) p.style.display = 'none'
         else p.textContent = pitch
       }
-      if (KANA_MAP) swapSentenceText(KANA_MAP)
+      swapSentenceText(SENT_MAP)
       main.className += ' SwapOn'
       addBadge(main)
     }
