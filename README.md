@@ -14,6 +14,8 @@
 | **对调 · 夜间主题** | **片假名词对调背面** |
 | ![对调夜间](preview/swap-front-dark.png) | ![片假名对调背面](preview/katakana-swap-back.png) |
 
+> 截图由本仓库当前模板 + 真实牌组数据渲染（430px 手机宽度，@2x），包含背面词性 / ［例］标签与译文箭头。
+
 ## 特性
 
 - **和纸书页主题**：暖米色纸面、墨色正文、朱红强调色；自动适配 Anki 夜间模式（`nightMode` / `night_mode` / `data-bs-theme='dark'`）。
