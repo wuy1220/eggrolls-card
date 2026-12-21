@@ -1,0 +1,1036 @@
+<!-- Card1 [日-中] 正面 -->
+
+{{^Alt1}}
+
+<script>
+  (function () {
+    var f = "{{CardFlag}}"
+    document.documentElement.setAttribute("data-card-flag", /^flag[0-7]$/.test(f) ? f : "flag0")
+  })()
+</script>
+
+<main id="FrontSide" class="CardSide">
+  <div class="Top">
+    <span class="Level">{{Tags}}</span>
+    <a target="_blank" class="Feedback">反馈</a>
+  </div>
+
+  <header class="Question">
+    <h1 class="VocabKanji">
+      <span lang="ja">{{furigana:VocabKanji}}</span>
+      <span class="VocabPitch"></span>
+    </h1>
+    <a target="_blank" class="Search" title="查词" aria-label="查词"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"></circle><path d="M15.6 15.6L20.2 20.2"></path></svg></a>
+    <div class="VocabAudio"></div>
+  </header>
+
+  <ul class="SentenceList">
+    {{#SentKanji1}}
+    <li class="Sentence">
+      <h3 class="SentKanji LabelIndent" lang="ja">
+        {{#SentFurigana1}}{{kanji:SentFurigana1}}{{/SentFurigana1}}
+        {{^SentFurigana1}}{{kanji:SentKanji1}}{{/SentFurigana1}}
+      </h3>
+    </li>
+    {{/SentKanji1}}
+
+    {{#SentKanji2}}
+    <li class="Sentence">
+      <h3 class="SentKanji LabelIndent" lang="ja">
+        {{#SentFurigana2}}{{kanji:SentFurigana2}}{{/SentFurigana2}}
+        {{^SentFurigana2}}{{kanji:SentKanji2}}{{/SentFurigana2}}
+      </h3>
+    </li>
+    {{/SentKanji2}}
+
+    {{#SentKanji3}}
+    <li class="Sentence">
+      <h3 class="SentKanji LabelIndent" lang="ja">
+        {{#SentFurigana3}}{{kanji:SentFurigana3}}{{/SentFurigana3}}
+        {{^SentFurigana3}}{{kanji:SentKanji3}}{{/SentFurigana3}}
+      </h3>
+    </li>
+    {{/SentKanji3}}
+
+    {{#SentKanji4}}
+    <li class="Sentence">
+      <h3 class="SentKanji LabelIndent" lang="ja">
+        {{#SentFurigana4}}{{kanji:SentFurigana4}}{{/SentFurigana4}}
+        {{^SentFurigana4}}{{kanji:SentKanji4}}{{/SentFurigana4}}
+      </h3>
+    </li>
+    {{/SentKanji4}}
+  </ul>
+</main>
+
+<script>
+  function CONFIG() {
+    // --- 以下为设置里的预设项，根据个人需求调整 --- //
+    const settings = {
+      lang: 'zh-Hans',      // 显示语言: 'zh-Hans' 简体中文 | 'zh-Hant' 繁体中文
+      dict: {
+        ios: 'moji',        // 在 iOS 使用 MOji 辞書
+        android: 'moji',    // 在 Android 使用 MOji 辞書
+        mac: 'dict',        // 在 macOS 使用系统自带的词典
+        win: 'goldendict',  // 在 Windows 使用 GoldenDict-ng 词典
+        other: 'weblio',    // 在其他平台使用 Weblio 国語辞典
+      },
+      display: 'default',   // 正面单词显示: 'default' 显示汉字和注音假名（如有） | 'kana' 只显示假名 | 'kanji' 只显示汉字
+      playback: 'force',    // 背面播放设置: 'default' 跟随牌组的系统设置 | 'force' 强制只播放单词音频
+      autoCopy: {           // 背面自动复制: true 开启 | false 关闭
+        ipad: true,
+        iphone: false,
+        ankiweb: false,
+      },
+      tts: {
+        enable: 'fallback', // 在线 TTS 开关: 'always' 始终开启 | 'fallback' 无本地音频时启用 | 'never' 始终关闭
+        hotkey: 'G',        // 播放快捷键，仅支持桌面端
+        domain: [
+          // 可以添加更多域名，按顺序依次尝试播放
+          'https://anki.0w0.live/',
+          'https://ms-ra-forwarder-for-ifreetime-five-steel.vercel.app/',
+        ],
+        params: {
+          voiceName: 'ja-JP-KeitaNeural,ja-JP-NanamiNeural', // 语音为多个时随机选择一个
+          speed: -4, // 语速范围 -50 到 100，0 为正常语速
+        }
+      }
+    }
+    // --- 以下为词典预设项，新增词典参考格式添加 --- //
+    const dictOptions = {
+      'moji': 'mojisho://?search={query}',                          // MOJi 辞書 [ios|android]
+      'mojidict': 'https://www.mojidict.com/searchText/{query}',    // MOJi 辞書网页版 [web]
+      'dict': 'dict://{query}',                                     // macOS 词典 [mac]
+      'eudic': 'eudic://dict/{query}',                              // Eudic 欧路词典 [win|mac|ios|android]
+      'goldendict': 'goldendict://{query}',                         // GoldenDict-ng 词典 [win]
+      'dicttango': 'dttp://app.dicttango/WordLookup?word={query}',  // DictTango [android]
+      'monokakido': 'mkdictionaries:///?text={query}',              // Monokakido 物書堂 [mac|ios]
+      'google': 'https://www.google.com/search?q={query}',          // Google Search [web]
+      'weblio': 'https://www.weblio.jp/content/{query}',            // Weblio 国語辞典 [web]
+      'weblioCJJC': 'https://cjjc.weblio.jp/content/{query}',       // Weblio 日中中日 [web]
+      'takoboto': 'https://takoboto.jp/?q={query}',                 // Takoboto [web]
+      'mazii': 'https://mazii.net/zh-TW/search/word/jatw/{query}',  // Mazii [web]
+      'jisho': 'https://jisho.org/search/{query}',                  // Jisho [web]
+      'kotobank': 'https://kotobank.jp/search?q={query}',           // Kotobank [web]
+      'goo': 'https://dictionary.goo.ne.jp/srch/all/{query}/m0u/',  // Goo 辞書 [web]
+    }
+
+    return { settings, dictOptions }
+  }
+
+  function getTranslation(key) {
+    const translations = {
+      feedback: {
+        'zh-Hans': '反馈',
+        'zh-Hant': '反饋',
+      },
+      dictionaryTip: {
+        'zh-Hans': '未配置适用于此平台的词典',
+        'zh-Hant': '未配置適用於此平台的詞典',
+      },
+      cardFeedback: {
+        'zh-Hans': '卡片反馈',
+        'zh-Hant': '卡片反饋',
+      },
+      cardInfo: {
+        'zh-Hans': '卡片信息',
+        'zh-Hant': '卡片資訊',
+      },
+      cardVersion: {
+        'zh-Hans': '卡片版本',
+        'zh-Hant': '卡片版本',
+      },
+      feedbackContent: {
+        'zh-Hans': '反馈内容',
+        'zh-Hant': '反饋內容',
+      }
+    }
+    const lang = CONFIG().settings.lang
+    return translations[key]?.[lang] || ''
+  }
+
+  function getToday() {
+    return new Date().toLocaleDateString('sv-SE')
+  }
+
+  function setStorage(value) {
+    Object.keys(localStorage)
+      .filter(key => key.startsWith('JLPT_'))
+      .forEach(key => localStorage.removeItem(key))
+    const key = `JLPT_${getToday()}`
+    localStorage.setItem(key, JSON.stringify(value))
+  }
+
+  function getStorage() {
+    const key = `JLPT_${getToday()}`
+    return JSON.parse(localStorage.getItem(key)) || {}
+  }
+
+  function getCurrentVersion(tags = '{{Tags}}') {
+    return tags.split(/\s+|::/).find(part => part.startsWith('v')) || ''
+  }
+
+  async function getLatestReleaseInfo() {
+    let latest
+    try {
+      const response = await fetch('https://api.github.com/repos/5mdld/anki-jlpt-decks/releases/latest')
+      if (!response.ok) throw new Error(response.status)
+
+      const data = await response.json()
+      latest = `v${data.tag_name?.split('_')[0].replace(/^v/, '')}`
+    } catch (err) {
+      console.error(err)
+    }
+    return { latest }
+  }
+
+  async function checkVersion(force = false) {
+    const current = getCurrentVersion()
+    const storage = getStorage()
+    const el = document.querySelector('.Feedback')
+
+    const shouldFetch = force || (current && !storage.latest?.startsWith?.('v'))
+    const { latest } = shouldFetch ? await getLatestReleaseInfo().then(res => (setStorage(res), res)) : storage
+
+    const shouldShowUpdate = !current || (latest && current < latest)
+    const feedbackText = shouldShowUpdate ? '更新' : getTranslation('feedback')
+    updateText('.Feedback', feedbackText)
+
+    const icon = el.querySelector('i')
+    if (!getTags().isDeleted && shouldShowUpdate) {
+      if (!icon) el.insertAdjacentHTML('afterbegin', '<i class="update-dot"></i>')
+    } else {
+      icon?.remove()
+    }
+    return { current, latest }
+  }
+
+  function feedback() {
+    const feedbackBtn = document.querySelector('.Feedback')
+    feedbackBtn.href = getFeedbackLink()
+    feedbackBtn.addEventListener('click', e => {
+      const current = getCurrentVersion()
+      const { latest } = getStorage()
+
+      feedbackBtn.href = (!current || (latest && current < latest))
+        ? 'https://github.com/5mdld/anki-jlpt-decks/releases/latest'
+        : getFeedbackLink()
+    })
+  }
+
+  function getFeedbackLink(platform = 'github', VocabKanji = '{{text:kanji:VocabKanji}}', NoteID = '{{text:NoteID}}') {
+    const current = getCurrentVersion()
+    const urls = {
+      github: `https://github.com/5mdld/anki-jlpt-decks/issues/new?${Object.entries({
+        title: `[${getTranslation('cardFeedback')}] ${getToday()} 「${VocabKanji}」`,
+        body: `### ${getTranslation('cardInfo')}\n- ${getTranslation('cardVersion')}: ${current}\n- VocabKanji: ${VocabKanji}\n- NoteID: ${NoteID}\n\n### ${getTranslation('feedbackContent')}\n`
+      }).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')}`,
+    }
+    return urls[platform] || urls.github
+  }
+
+  function getPlatform() {
+    return ['ios', 'android', 'mac', 'win'].find(p => document.documentElement.className.includes(p)) || 'other'
+  }
+
+  function getDevice() {
+    if (isAnkiWeb()) return 'ankiweb'
+    return ['iphone', 'ipad'].find(p => document.documentElement.className.includes(p)) || 'other'
+  }
+
+  function isAndroid() {
+    return !!document.documentElement.className.includes('android')
+  }
+
+  function isAnkiWeb() {
+    return !!document.getElementById('quiz')
+  }
+
+  function isBackSide() {
+    return !!document.getElementById('BackSide')
+  }
+
+  function cleanWord(word = '{{text:kanji:VocabKanji}}') {
+    return word.replace(/\[[^\]]*\]|\([^)]*\)|[0-9!@#$%^&*()_+\-='":\\|,.<>/?~～〜\s]+/g, '')
+  }
+
+  function lookUp() {
+    const searchBtn = document.querySelector('.Search')
+    searchBtn.addEventListener('click', e => {
+      const cleaned = cleanWord()
+      const dict = CONFIG().settings.dict[getPlatform()]
+      const scheme = CONFIG().dictOptions[dict]
+      if (!scheme) {
+        searchBtn.title = getTranslation('dictionaryTip')
+        searchBtn.href = 'https://github.com/5mdld/anki-jlpt-decks/blob/main/README.md#%E4%BF%AE%E6%94%B9%E8%B7%B3%E8%BD%AC%E7%9A%84%E9%93%BE%E6%8E%A5'
+        return
+      }
+      searchBtn.removeAttribute('title')
+      searchBtn.href = scheme.replace('{query}', encodeURIComponent(cleaned))
+    })
+  }
+
+  function forcePlayback() {
+    if (CONFIG().settings.playback !== 'force') return
+    const el = document.querySelector('.VocabAudio .replay-button')
+    if (el) el.click()
+  }
+
+  function hideFrontElements() {
+    document.querySelector('#FrontSide ul').style.display = 'none'
+  }
+
+  function hideFurigana() {
+    if (CONFIG().settings.display === 'kanji') {
+      document.querySelectorAll('.VocabKanji rt').forEach(rt => {
+        rt.style.display = isBackSide() ? 'ruby-text' : 'none'
+      })
+    }
+  }
+
+  function hideKanji() {
+    if (CONFIG().settings.display === 'kana') {
+      if (isBackSide()) {
+        if (isAndroid()) {
+          updateText('.VocabKanji span[lang="ja"]', '{{furigana:VocabKanji}}')
+        }
+        return
+      }
+      const isKatakana = getTags().isLoanword || /^[ァ-ヴー]+$/.test('{{VocabKanji}}')
+      updateText('.VocabKanji span[lang="ja"]', isKatakana ? '{{kanji:VocabKanji}}' : '{{VocabFurigana}}')
+    }
+  }
+
+  function audioStylePatch() {
+    const target = document.querySelector('#FrontSide .VocabAudio')
+    const source = document.querySelector('#qa > .VocabAudio')
+    if (source && target && !target.innerHTML.trim()) {
+      source.classList.remove('!hidden')
+      target.replaceWith(source)
+    }
+  }
+
+  function updateText(selector, text) {
+    if (!text) return
+    const el = document.querySelector(selector)
+    if (el) {
+      const hasRuby = el.innerHTML.includes('<ruby>')
+      const hasHTMLTags = /<[^>]+>/i.test(text)
+      ;(isAndroid() || hasRuby || hasHTMLTags)
+        ? el.innerHTML = text
+        : el.textContent = text
+    }
+  }
+
+  function getTags(tags = '{{Tags}}') {
+    const ignoreTags = ['$', '^', 'v']
+    const deleteTags = ['del', 'delete', 'remove', 'outdated']
+
+    const rawTags = tags.split(/\s+/)
+      .map(tag => tag.split(/::|-/).pop())
+      .filter(tag => tag && !ignoreTags.some(prefix => tag.startsWith(prefix)))
+
+    const deleted = rawTags.filter(tag => deleteTags.includes(tag))
+    const normal = rawTags.filter(tag => !deleteTags.includes(tag))
+
+    const compareTags = (a, b) => {
+      const getPriority = s => s.startsWith('N') ? 0 : /^[a-zA-Z]/.test(s) ? 1 : 2
+      const pa = getPriority(a)
+      const pb = getPriority(b)
+      if (pa !== pb) return pa - pb
+      return a.localeCompare(b)
+    }
+    const sorted = [...normal].sort(compareTags)
+
+    return {
+      all: [...sorted, ...deleted],
+      formatted: [...sorted, ...deleted].join('・'),
+      isDeleted: deleted.length > 0,
+      isLoanword: sorted.includes?.('外'),
+    }
+  }
+
+  function setLang() {
+    updateText('.Level', getTags().formatted)
+    updateText('.Feedback', getTranslation('feedback'))
+    var fbTip = document.querySelector('.Feedback')
+    if (fbTip && getCurrentVersion()) fbTip.title = getCurrentVersion()
+    const lang = CONFIG().settings.lang
+    if (lang === 'zh-Hant') {
+      document.documentElement.lang = lang
+      updateText('.VocabDef', '{{VocabDefTC}}')
+      const defs = ['{{SentDefTC1}}', '{{SentDefTC2}}', '{{SentDefTC3}}', '{{SentDefTC4}}']
+      defs.forEach((def, index) => updateText(`li:nth-child(${index + 1}) .SentDef`, def))
+    }
+  }
+
+  function removeSpaces() {
+    document.querySelectorAll('.VocabPlus, .VocabPoS, .SentKanji, .SentFurigana, .SentDef').forEach(el => {
+      el.innerHTML = el.innerHTML
+        .replace(/\s*\n\s*/g, '')
+        .replace(/>\s+</g, '><')
+        .replace(/(<[^>]+>)|\s+/g, (m, tag) => tag || '')
+    })
+  }
+
+  function toggleBlur() {
+    document.querySelectorAll('.VocabKanji, .VocabFurigana, .VocabPlus, .SentKanji').forEach(el =>
+      el.classList.toggle('blur')
+    )
+  }
+
+  function getType(index) {
+    return ['{{SentType1}}', '{{SentType2}}', '{{SentType3}}', '{{SentType4}}'][index] || '例'
+  }
+
+  function setType() {
+    ['.SentKanji', '.SentFurigana', '.SentDef', '.VocabPlus', '.VocabPoS'].forEach(selector => {
+      document.querySelectorAll(selector).forEach((el, i) => {
+        if (!el.textContent.trim() || el.querySelector('em')) return
+        const typeMap = {
+          'SentDef': '［訳］',
+          'VocabPlus': '［補］',
+          'SentKanji': `［${getType(i)}］`,
+          'SentFurigana': `［${getType(i)}］`,
+          'VocabPoS': '{{VocabPoS}}' ? '［{{VocabPoS}}］' : '［名］',
+        }
+        const type = typeMap[Object.keys(typeMap).find(key => el.className.includes(key))]
+        el.insertAdjacentHTML('afterbegin', `<em lang='ja'>${type}</em>`)
+      })
+    })
+  }
+
+  function markWords(word = '{{text:kanji:VocabKanji}}') {
+    const wordRegex = /[一-龠々ヵヶ]+|[ぁ-んァ-ヴー]+/g
+    const kanjiRegex = /[一-龠々ヵヶ]/
+    const parts = cleanWord().match(wordRegex) ?? []
+
+    if (parts.length === 0) return
+
+    const regexParts = parts.map(part => {
+      return kanjiRegex.test(part)
+        ? `(?:<ruby><rb>${part}</rb><rt>[^<]+</rt></ruby>|${part})`
+        : `(?:<ruby><rb>[^<]+</rb><rt>${part}</rt></ruby>|${part})`
+    })
+    const regex = new RegExp(regexParts.join('(?:\\s*?)'), 'g');
+
+    ['.SentKanji', '.SentFurigana'].forEach(selector => {
+      document.querySelectorAll(selector).forEach((el, i) => {
+        const type = getType(i)
+        if (el.querySelector('b, i, u, span, strong') || type !== '例') return
+        el.innerHTML = el.innerHTML
+          .replace(regex, match => `<strong>${match}</strong>`)
+          .replace(/[～〜]/g, `<strong>${cleanWord()}</strong>`)
+      })
+    })
+  }
+
+  function highlightWords() {
+    document.querySelectorAll('.SentFurigana').forEach((el, i) => {
+      if (el.querySelector('b, i, u, span')) return
+      const type = getType(i)
+      const prefix = type.match(/^(関|対)/)
+      if (!prefix) return
+      const tag = prefix[1] === '関' ? 'synonym' : 'antonym'
+      const content = el.innerHTML
+        .replace(/^<em[^>]*>［[^]*?］<\/em>/, '')
+        .trim()
+        .replace(/^［[^]*?］/, '')
+      el.innerHTML = el.querySelector('em') ? `<em lang='ja'>［${type}］</em><span class='${tag}'>${content}</span>` : `<span class='${tag}'>${content}</span>`
+    })
+  }
+
+  function showHint() {
+    if (isBackSide()) {
+      document.querySelectorAll('a.hint').forEach(hint => hint.style.display = 'none')
+    }
+  }
+
+  function setAnkiWebAudio() {
+    if (!isAnkiWeb()) return
+
+    document.querySelectorAll('.VocabAudio, .SentAudio').forEach(el => {
+      const audio = el.querySelector('audio')
+      if (!audio) return
+      audio.removeAttribute('controls')
+      el.insertAdjacentHTML('beforeend', '<a class="replay-button soundLink"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29"/><path d="M56.502,32.301l-37.502,20.101l0.329,-40.804l37.173,20.703Z"/></svg></a>')
+      el.querySelector('.replay-button').addEventListener('click', e => {
+        e.preventDefault()
+        document.querySelectorAll('audio').forEach(a => a !== audio && !a.paused && a.pause())
+        audio.currentTime = 0
+        audio.play()
+      })
+    })
+  }
+
+  function setEdgeTTS() {
+    const { enable, hotkey, domain, params } = CONFIG().settings.tts
+    if (enable === 'never') return
+
+    const getVoice = () => {
+      const voices = params.voiceName.split(',').map(v => v.trim())
+      return voices.length === 1 ? voices[0] : voices[Math.floor(Math.random() * voices.length)]
+    }
+    const getSentKanji = (index) => {
+      const SentKanji = [
+        '{{text:kanji:SentKanji1}}',
+        '{{text:kanji:SentKanji2}}',
+        '{{text:kanji:SentKanji3}}',
+        '{{text:kanji:SentKanji4}}'
+      ][index] || ''
+      return SentKanji.replace(/・/g, '、')
+    }
+    document.querySelectorAll('.SentAudio').forEach((el, i) => {
+      if (enable === 'fallback' && el.childNodes.length) return
+      const text = getSentKanji(i)
+      if (!text) return
+      const queryString = new URLSearchParams({ ...params, text, voiceName: getVoice() })
+      const audio = document.createElement('audio')
+      audio.preload = 'none'
+      domain.forEach(url => {
+        const source = document.createElement('source')
+        source.src = `${url}api/aiyue?${queryString}`
+        source.type = 'audio/mpeg'
+        audio.appendChild(source)
+      })
+      el.appendChild(audio)
+      el.insertAdjacentHTML(
+        'beforeend',
+        '<a class="tts replay-button soundLink"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29"/><path d="M56.502,32.301l-37.502,20.101l0.329,-40.804l37.173,20.703Z"/></svg></a>',
+      )
+      el.querySelector('.tts.replay-button').addEventListener('click', e => {
+        e.preventDefault()
+        document.querySelectorAll('audio').forEach(a => a !== audio && !a.paused && a.pause())
+        audio.currentTime = 0
+        audio.play()
+      })
+    })
+    triggerAudioPlayback(hotkey)
+  }
+
+  function triggerAudioPlayback(hotkey) {
+    if (!hotkey) return
+
+    let currentAudioIndex = 0
+    let isError = false
+    document.addEventListener('keydown', e => {
+      if (e.key.toLowerCase() === hotkey.toLowerCase()) {
+        const audios = document.querySelectorAll('.CardSide audio')
+        audios.forEach((audio) => {
+          audio.pause()
+          audio.currentTime = 0
+        })
+        if (!isError) currentAudioIndex = 0
+        playNext(audios)
+      }
+    })
+    function playNext(audios) {
+      if (currentAudioIndex >= audios.length) return
+      const audio = audios[currentAudioIndex]
+      audio.play().then(() => {
+        audio.onended = () => {
+          currentAudioIndex++
+          playNext(audios)
+        }
+        isError = false
+      }).catch(() => (isError = true))
+    }
+  }
+
+  function autoCopyWord() {
+    if (!CONFIG().settings.autoCopy[getDevice()]) return
+    setTimeout(async () => {
+      try {
+        await navigator.clipboard.writeText(cleanWord())
+      } catch (err) {
+        console.error(err)
+      }
+    }, 0)
+  }
+
+  function setupCard() {
+    lookUp()
+    feedback()
+    setLang()
+    setType()
+    markWords()
+    hideKanji()
+    removeSpaces()
+    checkVersion()
+  }
+</script>
+
+<script>
+  setupCard()
+  hideFurigana()
+  setAnkiWebAudio()
+</script>
+
+<!-- swap-demo-v7 -->
+<script>
+  (function () {
+// Conjugation engine for eggrolls deck drill (D). Pure functions; no DOM.
+// Works on the surface (kanji) form; all verbs/adjs in the deck carry okurigana
+// except irregulars handled explicitly.
+var DrillEngine = (function () {
+  var GODAN = {
+    'う': ['わ', 'い', 'え', 'お', 'って', 'った'],
+    'く': ['か', 'き', 'け', 'こ', 'いて', 'いた'],
+    'ぐ': ['が', 'ぎ', 'げ', 'ご', 'いで', 'いだ'],
+    'す': ['さ', 'し', 'せ', 'そ', 'して', 'した'],
+    'つ': ['た', 'ち', 'て', 'と', 'って', 'った'],
+    'ぬ': ['な', 'に', 'ね', 'の', 'んで', 'んだ'],
+    'ぶ': ['ば', 'び', 'べ', 'ぼ', 'んで', 'んだ'],
+    'む': ['ま', 'み', 'め', 'も', 'んで', 'んだ'],
+    'る': ['ら', 'り', 'れ', 'ろ', 'って', 'った']
+  };
+  // kana -> row mates for i-adj? not needed.
+
+  function endsWith(s, suf) {
+    return s.length >= suf.length && s.slice(s.length - suf.length) === suf;
+  }
+
+  var HONORIFIC = ['おっしゃる', 'くださる', 'いらっしゃる', 'なさる', 'ござる'];
+  var U_EXCEPT = ['問う', '請う', '乞う', '厭う'];
+
+  function endsWithAny(s, arr) {
+    for (var k = 0; k < arr.length; k++) if (endsWith(s, arr[k])) return true;
+    return false;
+  }
+
+  function godanForms(word, kana) {
+    if (kana.length < 2) return null;
+    var last = kana.slice(-1);
+    var row = GODAN[last];
+    if (!row) return null;
+    var stem = word.slice(0, -1);
+    var a = row[0], i = row[1], e = row[2], o = row[3], te = row[4], ta = row[5];
+    var isIku = (word === '行く' || word === 'いく');
+    var isHon = endsWithAny(word, HONORIFIC);
+    var isUEx = endsWithAny(word, U_EXCEPT);
+    if (isHon) { i = 'い'; }
+    if (isUEx) { te = 'うて'; ta = 'うた'; }
+    var forms = [
+      { label: 'ます形', answer: stem + i + 'ます', rule: '語尾「' + last + '」→「' + i + '」＋ます' + (isHon ? '（尊敬語特殊：る→います）' : '') },
+      { label: 'て形', answer: stem + (isIku ? 'って' : te), rule: '語尾「' + last + '」→「' + (isIku ? 'って' : te) + '」' + (isIku ? '（行く 的特殊音变）' : isUEx ? '（う音便例外）' : '') },
+      { label: 'た形', answer: stem + (isIku ? 'った' : ta), rule: '語尾「' + last + '」→「' + (isIku ? 'った' : ta) + '」' + (isIku ? '（行く 的特殊音变）' : isUEx ? '（う音便例外）' : '') },
+      { label: 'ない形', answer: stem + a + 'ない', rule: '語尾「' + last + '」→「' + a + '」＋ない' },
+      { label: 'ば形', answer: stem + e + 'ば', rule: '語尾「' + last + '」→「' + e + '」＋ば' },
+      { label: '可能形', answer: stem + e + 'る', rule: '語尾「' + last + '」→「' + e + '」＋る' },
+      { label: '受身形', answer: stem + a + 'れる', rule: '語尾「' + last + '」→「' + a + '」＋れる' },
+      { label: '使役形', answer: stem + a + 'せる', rule: '語尾「' + last + '」→「' + a + '」＋せる' },
+      { label: '意向形', answer: stem + o + 'う', rule: '語尾「' + last + '」→「' + o + '」＋う' }
+    ];
+    return { type: 'verb', klass: '五段活用', forms: forms };
+  }
+
+  function ichidanForms(word) {
+    if (!endsWith(word, 'る')) return null;
+    var stem = word.slice(0, -1);
+    var forms = [
+      { label: 'ます形', answer: stem + 'ます', rule: '去る＋ます' },
+      { label: 'て形', answer: stem + 'て', rule: '去る＋て' },
+      { label: 'た形', answer: stem + 'た', rule: '去る＋た' },
+      { label: 'ない形', answer: stem + 'ない', rule: '去る＋ない' },
+      { label: 'ば形', answer: stem + 'れば', rule: '去る＋れば' },
+      { label: '可能形', answer: stem + 'られる', rule: '去る＋られる（与受身同形）' },
+      { label: '受身形', answer: stem + 'られる', rule: '去る＋られる（与可能同形）' },
+      { label: '使役形', answer: stem + 'させる', rule: '去る＋させる' },
+      { label: '意向形', answer: stem + 'よう', rule: '去る＋よう' }
+    ];
+    return { type: 'verb', klass: '一段活用', forms: forms };
+  }
+
+  function suruForms(word) {
+    var stem = word.slice(0, -2);
+    var forms = [
+      { label: 'ます形', answer: stem + 'します', rule: 'する → します' },
+      { label: 'て形', answer: stem + 'して', rule: 'する → して' },
+      { label: 'た形', answer: stem + 'した', rule: 'する → した' },
+      { label: 'ない形', answer: stem + 'しない', rule: 'する → しない' },
+      { label: 'ば形', answer: stem + 'すれば', rule: 'する → すれば' },
+      { label: '受身形', answer: stem + 'される', rule: 'する → される' },
+      { label: '使役形', answer: stem + 'させる', rule: 'する → させる' },
+      { label: '意向形', answer: stem + 'しよう', rule: 'する → しよう' }
+    ];
+    if (word === 'する') forms.splice(5, 0, { label: '可能形', answer: 'できる', rule: 'する → できる（特殊）' });
+    return { type: 'verb', klass: 'サ行変格（する）', forms: forms };
+  }
+
+  function kuruForms(word) {
+    var kanji = endsWith(word, '来る');
+    var prefix = word.slice(0, kanji ? -2 : -2);
+    var f;
+    if (kanji) {
+      f = [
+        ['ます形', '来ます', '来る → 来ます'],
+        ['て形', '来て', '来る → 来て'],
+        ['た形', '来た', '来る → 来た'],
+        ['ない形', '来ない', '来る → 来ない'],
+        ['ば形', '来れば', '来る → 来れば'],
+        ['可能形', '来られる', '来る → 来られる'],
+        ['受身形', '来られる', '来る → 来られる'],
+        ['使役形', '来させる', '来る → 来させる'],
+        ['意向形', '来よう', '来る → 来よう']
+      ];
+    } else {
+      f = [
+        ['ます形', 'きます', 'くる → きます'],
+        ['て形', 'きて', 'くる → きて'],
+        ['た形', 'きた', 'くる → きた'],
+        ['ない形', 'こない', 'くる → こない'],
+        ['ば形', 'くれば', 'くる → くれば'],
+        ['可能形', 'こられる', 'くる → こられる'],
+        ['受身形', 'こられる', 'くる → こられる'],
+        ['使役形', 'こさせる', 'くる → こさせる'],
+        ['意向形', 'こよう', 'くる → こよう']
+      ];
+    }
+    var forms = f.map(function (x) {
+      return { label: x[0], answer: prefix + x[1], rule: x[2] };
+    });
+    return { type: 'verb', klass: 'カ行変格（くる）', forms: forms };
+  }
+
+  function iadjForms(word) {
+    var stem;
+    if (word === 'いい') stem = 'よ';
+    else if (word === 'かっこいい') stem = 'かっこよ';
+    else stem = word.slice(0, -1);
+    var irregular = (stem === 'よ' || stem === 'かっこよ');
+    var forms = [
+      { label: '否定形', answer: stem + 'くない', rule: 'い → くない' + (irregular ? '（いい → よくない）' : '') },
+      { label: '過去形', answer: stem + 'かった', rule: 'い → かった' + (irregular ? '（いい → よかった）' : '') },
+      { label: 'て形', answer: stem + 'くて', rule: 'い → くて' + (irregular ? '（いい → よくて）' : '') },
+      { label: 'ば形', answer: stem + 'ければ', rule: 'い → ければ' + (irregular ? '（いい → よければ）' : '') },
+      { label: '副詞形', answer: stem + 'く', rule: 'い → く' + (irregular ? '（いい → よく）' : '') }
+    ];
+    return { type: 'iadj', klass: 'イ形容詞', forms: forms };
+  }
+
+  function naadjForms(word) {
+    var stem = word;
+    var forms = [
+      { label: '否定形', answer: stem + 'ではない', rule: '語幹＋ではない（／じゃない）' },
+      { label: '過去形', answer: stem + 'だった', rule: '語幹＋だった' },
+      { label: 'て形', answer: stem + 'で', rule: '語幹＋で' },
+      { label: 'ば形', answer: stem + 'なら', rule: '語幹＋なら（ば）' },
+      { label: '連用形', answer: stem + 'に', rule: '語幹＋に' }
+    ];
+    return { type: 'naadj', klass: 'ナ形容詞', forms: forms };
+  }
+
+  // pos: VocabPoS text, e.g. '他動1', '名・自動3', 'イ形', 'ナ形・名'
+  var SKIP_WORDS = ['ある', 'ない', 'こんな', 'どんな', 'あんな', 'そんな'];
+
+  // VocabKanji may carry Anki ruby annotations: 嚙[か]む -> 嚙む
+  function cleanWord(w) {
+    return String(w || '').replace(/\[[^\]]*\]/g, '').replace(/[\s\u3000]/g, '').trim();
+  }
+
+  // pos: VocabPoS text, e.g. '他動1', '名・自動3', 'イ形', 'ナ形・名'
+  function classify(pos, rawWord) {
+    pos = (pos || '').trim();
+    var word = cleanWord(rawWord);
+    if (!word) return null;
+    if (/[〜～<>]/.test(word)) return null;
+    if (SKIP_WORDS.indexOf(word) >= 0) return null;
+    var r = null;
+    if (pos.indexOf('動') >= 0 || pos.indexOf('动') >= 0) {
+      var m = pos.match(/(?:他動|自動|自他動|動|动)([123])/);
+      var cls = m ? m[1] : null;
+      if (cls === '1') r = godanForms(word, word);
+      else if (cls === '2') r = ichidanForms(word);
+      else if (cls === '3') {
+        if (endsWith(word, 'する')) r = suruForms(word);
+        else if (endsWith(word, 'くる') || endsWith(word, '来る')) r = kuruForms(word);
+      } else {
+        if (endsWith(word, 'する')) r = suruForms(word);
+        else if (endsWith(word, 'くる') || endsWith(word, '来る')) r = kuruForms(word);
+        else if (endsWith(word, 'る')) r = ichidanForms(word);
+        else r = godanForms(word, word);
+      }
+    }
+    if (!r && pos.indexOf('イ形') >= 0) r = iadjForms(word);
+    if (!r && pos.indexOf('ナ形') >= 0) r = naadjForms(word);
+    return r;
+  }
+
+  function build(pos, word) {
+    return classify(pos, word);
+  }
+
+  return { build: build, classify: classify };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngine;
+
+    var SWAP_TAG = '$swap_demo'
+    var tags = "{{Tags}}"
+    var kana = "{{text:VocabFurigana}}"
+    var kanji = "{{text:kanji:VocabKanji}}"
+    var pitch = "{{VocabPitch}}"
+    var pos = "{{text:VocabPoS}}"
+    var noteId = "{{NoteID}}"
+    var KANJI_HEAD = /^[\u4e00-\u9fff\u3005\u3006\u30f6]/
+    var KANJI_SEG = /[\u4e00-\u9fff\u3005\u3006\u30f6]+|[^\u4e00-\u9fff\u3005\u3006\u30f6]+/g
+    var KANJI_ANY = /[\u4e00-\u9fff\u3005]/
+    var HAS_KANJI = /[\u4e00-\u9fff\u3005]/
+    var HAS_KATAKANA = /[\u30a1-\u30fa\u30fc]/
+    var PURE_KANA = /^[\u3040-\u30ff\u30fc\s]+$/
+    var KATAKA_SEG = /[\u30a1-\u30fa\u30fc]+/g
+    var STORE_KEY = 'eggrollsSwap|' + noteId
+    var TTL_MS = 30 * 60 * 1000
+
+    function katakanaOnly() {
+      return !HAS_KANJI.test(kanji) && HAS_KATAKANA.test(kanji)
+    }
+
+    // Reading shown on a swapped front. Kanji words use the dictionary kana;
+    // for katakana words the hiragana spelling is accepted as a valid form.
+    function reading() {
+      if (katakanaOnly()) return toHira(kanji)
+      return kana
+    }
+
+    function eligible() {
+      if (tags.indexOf(SWAP_TAG) < 0 || !kanji) return false
+      if (HAS_KANJI.test(kanji)) {
+        // kanji words need a pure-kana reading (skip romaji/gloss readings)
+        if (!kana || kana === kanji) return false
+        if (!PURE_KANA.test(kana)) return false
+        return reading() !== kanji
+      }
+      // katakana-only words: hiragana spelling counts as a valid transformed form
+      if (katakanaOnly()) return reading() !== kanji
+      return false
+    }
+
+    function storeGet() {
+      var v = null
+      try { v = window.sessionStorage.getItem(STORE_KEY) } catch (e) {}
+      if (!v) { try { v = window.localStorage.getItem(STORE_KEY) } catch (e) {} }
+      return v
+    }
+    function storeSet(v) {
+      try { window.sessionStorage.setItem(STORE_KEY, v) } catch (e) {}
+      try { window.localStorage.setItem(STORE_KEY, v) } catch (e) {}
+    }
+    function storeClear() {
+      try { window.sessionStorage.removeItem(STORE_KEY) } catch (e) {}
+      try { window.localStorage.removeItem(STORE_KEY) } catch (e) {}
+    }
+
+    function toHira(s) {
+      var out = ''
+      for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i)
+        out += (c >= 0x30a1 && c <= 0x30f6) ? String.fromCharCode(c - 0x60) : s.charAt(i)
+      }
+      return out
+    }
+
+    // Map each katakana run to hiragana so katakana words can be shown (and
+    // matched inside example sentences) in hiragana on a swapped front.
+    function buildKataMap(word) {
+      var runs = word.match(KATAKA_SEG)
+      var m = {}
+      if (!runs) return m
+      for (var i = 0; i < runs.length; i++) m[runs[i]] = toHira(runs[i])
+      return m
+    }
+
+    // Split the kanji runs of the headword and assign each its kana reading,
+    // so the word can be shown in kana inside the example sentences too.
+    function buildKanaMap(word, reading) {
+      var toks = word.match(KANJI_SEG)
+      if (!toks || !reading) return null
+      var rn = toHira(reading)
+      function solve(i, pos) {
+        if (i >= toks.length) return pos === rn.length ? {} : null
+        var t = toks[i]
+        if (KANJI_HEAD.test(t)) {
+          if (i === toks.length - 1) {
+            if (pos >= rn.length) return null
+            var d = {}
+            d[t] = reading.slice(pos)
+            return d
+          }
+          var k = toHira(toks[i + 1])
+          var j = rn.indexOf(k, pos + 1)
+          while (j >= 0) {
+            var sub = solve(i + 2, j + k.length)
+            if (sub) {
+              sub[t] = reading.slice(pos, j)
+              return sub
+            }
+            j = rn.indexOf(k, j + 1)
+          }
+          return null
+        }
+        var kk = toHira(t)
+        if (rn.substr(pos, kk.length) !== kk) return null
+        return solve(i + 1, pos + kk.length)
+      }
+      return solve(0, 0)
+    }
+
+    function toKana(text, map) {
+      var keys = []
+      for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && k) keys.push(k)
+      keys.sort(function (a, b) { return b.length - a.length })
+      var s = text
+      for (var i = 0; i < keys.length; i++) {
+        if (s.indexOf(keys[i]) >= 0) s = s.split(keys[i]).join(map[keys[i]])
+      }
+      return s
+    }
+
+    function inflectInfo() {
+      if (typeof DrillEngine === 'undefined') return null
+      var info = null
+      try { info = DrillEngine.build(pos, kanji) } catch (e) { return null }
+      if (!info || !info.forms || !info.forms.length) return null
+      return info
+    }
+
+    function pickFormIndex(map) {
+      var info = inflectInfo()
+      if (!map || !info) return -1
+      var idx = Math.floor(Math.random() * info.forms.length)
+      var f = info.forms[idx]
+      if (!f || !f.answer) return -1
+      var out = toKana(f.answer, map)
+      if (!out || KANJI_ANY.test(out) || out === reading()) return -1
+      return idx
+    }
+
+    function formKana(map, idx) {
+      if (idx < 0 || !map) return null
+      var info = inflectInfo()
+      if (!info || !info.forms || idx >= info.forms.length) return null
+      var f = info.forms[idx]
+      if (!f || !f.answer) return null
+      var out = toKana(f.answer, map)
+      if (!out || KANJI_ANY.test(out) || out === reading()) return null
+      return out
+    }
+
+    var KANA_MAP = katakanaOnly() ? buildKataMap(kanji) : buildKanaMap(kanji, kana)
+
+    // null until boot(); decided once per showing.
+    var DEC = null
+
+    function loadDecision() {
+      if (!eligible()) return { swap: false, form: -1 }
+      if (document.getElementById('BackSide')) {
+        // Back side: reuse the decision made when this card's front was shown.
+        var raw = storeGet()
+        if (raw) {
+          var parts = String(raw).split('|')
+          var ts = parseInt(parts[1], 10)
+          if (isNaN(ts) || (new Date().getTime() - ts) < TTL_MS) {
+            if (parts[0] === 'N') return { swap: false, form: -1 }
+            if (parts[0].charAt(0) === 'S') {
+              var idx = parseInt(parts[0].slice(1), 10)
+              return { swap: true, form: isNaN(idx) ? -1 : idx }
+            }
+          }
+        }
+        return { swap: false, form: -1 }
+      }
+      // Front side: fresh roll every showing.
+      var d = { swap: false, form: -1 }
+      if (Math.random() < 0.5) d = { swap: true, form: pickFormIndex(KANA_MAP) }
+      storeSet((d.swap ? 'S' + d.form : 'N') + '|' + new Date().getTime())
+      return d
+    }
+
+    function collectTextNodes(el, out) {
+      for (var c = el.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) out.push(c)
+        else if (c.nodeType === 1) {
+          var nm = c.nodeName.toLowerCase()
+          if (nm !== 'rt' && nm !== 'rp') collectTextNodes(c, out)
+        }
+      }
+    }
+
+    function swapSentenceText(map) {
+      var keys = []
+      for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && k) keys.push(k)
+      keys.sort(function (a, b) { return b.length - a.length })
+      if (!keys.length) return
+      var els = document.querySelectorAll('#FrontSide .SentenceList .SentKanji')
+      for (var i = 0; i < els.length; i++) {
+        var nodes = []
+        collectTextNodes(els[i], nodes)
+        for (var n = 0; n < nodes.length; n++) {
+          var s = nodes[n].nodeValue
+          for (var ki = 0; ki < keys.length; ki++) {
+            if (s.indexOf(keys[ki]) >= 0) s = s.split(keys[ki]).join(map[keys[ki]])
+          }
+          if (s !== nodes[n].nodeValue) nodes[n].nodeValue = s
+        }
+      }
+    }
+
+    function addBadge(main) {
+      var top = main.querySelector('.Top')
+      if (!top || top.querySelector('.SwapBadge')) return
+      var badge = document.createElement('span')
+      badge.className = 'SwapBadge'
+      badge.textContent = '对调'
+      var lvl = top.querySelector('.Level')
+      if (lvl && lvl.nextSibling) top.insertBefore(badge, lvl.nextSibling)
+      else top.appendChild(badge)
+    }
+
+    function applySwapFront() {
+      var main = document.getElementById('FrontSide')
+      if (!main || !DEC.swap) return
+      var span = main.querySelector('.Question .VocabKanji span[lang="ja"]')
+      var p = main.querySelector('.Question .VocabKanji .VocabPitch')
+      var inflected = formKana(KANA_MAP, DEC.form)
+      if (span) span.textContent = inflected || reading()
+      if (p) {
+        if (inflected) p.style.display = 'none'
+        else p.textContent = pitch
+      }
+      if (KANA_MAP) swapSentenceText(KANA_MAP)
+      main.className += ' SwapOn'
+      addBadge(main)
+    }
+
+    function boot() {
+      if (DEC) return
+      DEC = loadDecision()
+      applySwapFront()
+    }
+
+    // Source-language word for katakana words (e.g. guitar); empty when the
+    // reading is just hiragana or the word is not katakana.
+    function sourceWord() {
+      if (!katakanaOnly()) return ''
+      var s = (kana || '').trim()
+      if (!s || s === kanji || PURE_KANA.test(s)) return ''
+      return s
+    }
+
+    window.applySwapBack = function () {
+      boot()
+      var back = document.getElementById('BackSide')
+      storeClear()
+      if (!back || !DEC.swap) return
+      back.className += ' SwapOn'
+      var src = back.querySelector('.AnswerHead .SwapHeadSource')
+      if (src) src.textContent = sourceWord()
+    }
+
+    // Wait for the document so that the back side (parsed after {{FrontSide}})
+    // can be detected reliably.
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot)
+    else boot()
+  })()
+</script>
+
+{{/Alt1}}

@@ -1,0 +1,6 @@
+{
+    "package": "reverse_unlock",
+    "name": "Swap Tag (对调标签自动补打)",
+    "conflicts": [],
+    "min_point_version": 231000
+}

@@ -1,0 +1,1327 @@
+/* ============================================================
+   eggrolls-JLPT10k-v3 · 和纸书页主题
+   暖纸色 + 朱砂点缀；明暗双色；移动端优先尺寸
+   ============================================================ */
+
+.\!hidden {
+  display: none !important;
+}
+
+.text-center {
+  text-align: center;
+}
+
+*,
+::after,
+::before {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+}
+
+:host,
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  line-height: inherit;
+}
+
+h1,
+h2,
+h3,
+a,
+p {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  text-decoration: inherit;
+  margin: 0;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@font-face {
+  font-family: 'Source Han Serif CN';
+  src: url('_SourceHanSerifCN-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Source Han Serif TW';
+  src: url('_SourceHanSerifTW-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Source Han Serif JP';
+  src: url('_SourceHanSerifJP-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'KleeOne LXGW Mono GB';
+  src: url('_KleeOneLXGWMonoGB.ttf') format('opentype');
+  font-weight: 500;
+  font-display: block;
+}
+
+body,
+:lang(zh-Hans) {
+  font-family: 'Source Han Serif CN', 'Source Han Serif JP', serif;
+}
+
+:lang(zh-Hant) {
+  font-family: 'Source Han Serif TW', 'Source Han Serif JP', 'Source Han Serif CN', serif;
+}
+
+:lang(ja) {
+  font-family: 'Source Han Serif JP', 'Source Han Serif CN', serif;
+}
+
+.VocabKanji :lang(ja) {
+  font-family: 'KleeOne LXGW Mono GB', 'YuKyokasho Yoko', 'UD Digi Kyokasho NK', 'UD Digi Kyokasho NK-R', 'Source Han Serif JP', serif;
+}
+
+/* ---------- 调色板 · 昼 ---------- */
+:root {
+  --fg: #2b2621;
+  --fg-subtle: #786d5e;
+  --fg-context: #4d453b;
+  --canvas: #f3ede1;
+  --canvas-elevated: #fffcf4;
+  --canvas-inset: #f8f1e4;
+  --border: #e3d8c4;
+  --border-subtle: #ede4d3;
+  --border-radius: 12px;
+  --accent: #b0522c;
+  --accent-soft: rgba(176, 82, 44, 0.1);
+  --play-bg: rgba(176, 82, 44, 0.1);
+  --play-bg-hover: rgba(176, 82, 44, 0.2);
+  --play-fg: #b0522c;
+  --synonym: #2c7a6b;
+  --antonym: #3a6aa0;
+  --font-ui: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --audio-word-size: 34px;
+  --audio-sent-size: 26px;
+  --play-ring: rgba(176, 82, 44, 0.42);
+
+  /* 旧变量保留（部分组件/高亮仍引用） */
+  --button-bg: #f3e9d8;
+  --button-gradient-start: #f8f1e4;
+  --button-primary-bg: #b0522c;
+  --button-primary-gradient-start: #c0633c;
+  --svg-path: #786d5e;
+  --fg-highlight-red: #c0463a;
+  --fg-highlight-orange: #b0522c;
+  --fg-highlight-lime: #6b8f2f;
+  --fg-highlight-teal: #2c7a6b;
+  --fg-highlight-blue: #3a6aa0;
+  --fg-highlight-indigo: #5560b8;
+  --fg-highlight-purple: #8a5aa8;
+  --font-size: 16px;
+
+  /* 字号（移动端基准）：次级 / 正文 / 读音行 / 大字 四级 */
+  --text-sm: 17px;
+  --text-base: 19px;
+  --text-lead: 23px;
+  --text-display: 38px;
+  --label-indent-padding: calc(52 / 18 * 1em);
+  --label-indent-text: calc(-54 / 18 * 1em);
+  --label-indent2-padding: calc(11 / 18 * 1em);
+  --label-indent2-text: calc(-13 / 18 * 1em);
+
+  /* 深色模式可单独提亮的次级元素透明度 */
+  --pitch-opacity: 0.9;
+  --label-opacity: 0.82;
+  --placeholder-opacity: 0.7;
+}
+
+/* ---------- 调色板 · 夜 ---------- */
+:root.night-mode,
+:root .night_mode,
+:root .nightMode,
+[data-bs-theme='dark'] {
+  /* 夜间提亮：低亮度屏也能辨认 */
+  --fg: #f6f0e5;
+  --fg-subtle: #cfc5b4;
+  --fg-context: #e2dacb;
+  --canvas: #191613;
+  --canvas-elevated: #24201b;
+  --canvas-inset: #2a241e;
+  --border: #4b4238;
+  --border-radius: 12px;
+  --border-subtle: #3b342c;
+  --accent: #f4b08c;
+  --accent-soft: rgba(244, 176, 140, 0.18);
+  --play-bg: rgba(244, 176, 140, 0.18);
+  --play-bg-hover: rgba(244, 176, 140, 0.32);
+  --play-fg: #f4b490;
+  --play-ring: rgba(244, 180, 144, 0.66);
+  --synonym: #82d9c2;
+  --antonym: #9fc7f4;
+  --button-bg: #342d26;
+  --button-gradient-start: #3b332b;
+  --svg-path: #cfc5b4;
+  --fg-highlight-red: #f7b3aa;
+  --fg-highlight-orange: #f4b08c;
+  --fg-highlight-lime: #c7de95;
+  --fg-highlight-teal: #82d9c2;
+  --fg-highlight-blue: #9fc7f4;
+  --fg-highlight-indigo: #bcc2f6;
+  --fg-highlight-purple: #ddbdec;
+  --pitch-opacity: 1;
+  --label-opacity: 1;
+  --placeholder-opacity: 0.88;
+  --font-size: 16px;
+}
+
+/* ---------- 小屏 → 大屏 字号与挂起缩进 ---------- */
+@media (min-width: 475px) {
+  :root {
+    --text-sm: 17px;
+    --text-base: 22px;
+    --text-lead: 26px;
+    --text-display: 44px;
+    --audio-word-size: 38px;
+    --audio-sent-size: 28px;
+    --label-indent-padding: calc(64 / 22 * 1em);
+    --label-indent-text: calc(-66 / 22 * 1em);
+    --label-indent2-padding: calc(14 / 22 * 1em);
+    --label-indent2-text: calc(-16 / 22 * 1em);
+  }
+}
+
+/* ---------- 页面骨架 ---------- */
+.card {
+  text-align: left;
+  color: var(--fg);
+  background-color: var(--canvas);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.card.nightMode {
+  background-color: var(--canvas);
+}
+
+.card a.hint {
+  cursor: pointer;
+  color: inherit;
+}
+
+.card a.hint[style*='display: none']+div.hint {
+  display: inline !important;
+}
+
+.card .blur:has(a.hint) {
+  filter: none;
+}
+
+.card em,
+.card ruby rt,
+.card .blur b,
+.card .blur span,
+.card .Top,
+.card .Search,
+.card .Feedback,
+.card .VocabPitch {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.card u,
+.card i,
+.card em,
+.card b,
+.card strong {
+  font-style: normal;
+  font-weight: inherit;
+  text-decoration: none;
+}
+
+.CardSide {
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 10px;
+  filter: drop-shadow(0 1px 1px rgba(80, 60, 30, 0.05)) drop-shadow(0 14px 22px -18px rgba(80, 60, 30, 0.35));
+}
+
+.LabelIndent,
+.LabelIndent2 {
+  padding-left: 0;
+  text-indent: 0;
+}
+
+/* ---------- 顶栏：等级 · 版本/反馈 ---------- */
+.Top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 17px 10px;
+  color: var(--fg-subtle);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.Top .Level {
+  opacity: 0.9;
+}
+
+a.Feedback {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-subtle);
+  font-size: 0;
+  letter-spacing: 0;
+  transition: color 0.15s ease;
+}
+
+/* 气泡图标（文本保留在 DOM 中供读屏与提示，视觉上透明） */
+a.Feedback::before {
+  content: "";
+  order: 2;
+  width: 15px;
+  height: 15px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='black' fill-rule='evenodd' d='M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM9 11H7V9h2v2zm4 0h-2V9h2v2zm4 0h-2V9h2v2z'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='black' fill-rule='evenodd' d='M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM9 11H7V9h2v2zm4 0h-2V9h2v2zm4 0h-2V9h2v2z'/></svg>") center / contain no-repeat;
+}
+
+/* 更新圆点 */
+a.Feedback .update-dot {
+  order: 1;
+  margin-right: 6px;
+}
+
+/* 44px 触控热区 */
+a.Feedback::after {
+  content: "";
+  position: absolute;
+  inset: -14px -15px;
+}
+
+a.Feedback:hover {
+  color: var(--accent);
+}
+
+/* JS 注入的更新提示圆点 */
+i.update-dot {
+  display: block;
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ---------- 题面：查词 · 单词 · 发音 ---------- */
+.Question {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 98px;
+  padding: 10px 16px;
+  background-color: var(--canvas-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+/* 查词按钮：与播放键同尺寸同圆环（手机 26px / 桌面 28px），共用右侧轨道 */
+.card a.Search {
+  position: relative;
+  top: 0.2em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--audio-sent-size);
+  height: var(--audio-sent-size);
+  margin-left: 0;
+  border: 1.25px solid var(--play-ring);
+  border-radius: 50%;
+  color: var(--play-fg);
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
+}
+
+.card a.Search svg {
+  display: block;
+  width: 46%;
+  height: 46%;
+}
+
+.card a.Search:hover {
+  border-color: var(--play-fg);
+  background-color: var(--play-bg);
+}
+
+.card a.Search:active {
+  transform: scale(0.93);
+}
+
+.VocabKanji {
+  flex: 1 1 0%;
+  min-width: 0;
+  text-align: left;
+  font-size: var(--text-display);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+
+.VocabKanji rt {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--fg-subtle);
+}
+
+.VocabPitch {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--accent);
+  opacity: var(--pitch-opacity);
+  vertical-align: text-top;
+  margin-left: -0.2em;
+}
+
+.VocabKanji .VocabPitch {
+  margin-left: -0.5em;
+}
+
+.VocabAudio {
+  flex: 0 0 auto;
+  width: var(--audio-word-size);
+}
+
+/* 与词头字形视觉居中（词头行盒含上下留白） */
+.Question .VocabAudio {
+  position: relative;
+  top: 0.19em;
+}
+
+.Question .VocabAudio:empty {
+  display: none;
+}
+
+.VocabAudio,
+.SentAudio {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.SentAudio {
+  flex: 0 0 auto;
+  height: 1.75em;
+  justify-content: flex-end;
+}
+
+/* 含振假名的例句：基字下移，按钮同步下移保持视觉居中（不支持 :has 时仅略偏上） */
+.Sentence:has(rb) .SentAudio {
+  position: relative;
+  top: 0.32em;
+}
+
+.SentDef:empty,
+.SentAudio:empty {
+  display: none;
+}
+
+/* ---------- 播放按钮：细环 + 圆角三角 ---------- */
+.replay-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--audio-sent-size);
+  height: var(--audio-sent-size);
+  margin: 0;
+  padding: 0;
+  border: 1.25px solid var(--play-ring);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
+}
+
+/* 仅题面（正面、以及卡 2 背面移入时）用大字按钮；答案区读音行用例句尺寸 */
+.Question .VocabAudio .replay-button {
+  width: var(--audio-word-size);
+  height: var(--audio-word-size);
+}
+
+/* 隐藏宿主自带图标：桌面为直接子 svg；AnkiDroid 为 <span><svg>（其 flashcard.css 给 svg 最小 32px 且优先级更高） */
+.replay-button svg,
+.replay-button img {
+  display: none !important;
+}
+
+/* AnkiDroid 图标外层 span 自带 5px padding；取消其盒子，避免把伪元素三角挤偏 */
+.replay-button > span {
+  display: contents !important;
+}
+
+.replay-button::before {
+  content: "";
+  width: 38%;
+  height: 42%;
+  background: var(--play-fg);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'><path d='M1.8 1.9c0-.9 1-1.4 1.7-1L11 5.7c.8.4.8 1.6 0 2L3.5 12.9c-.7.4-1.7-.1-1.7-1V1.9z'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'><path d='M1.8 1.9c0-.9 1-1.4 1.7-1L11 5.7c.8.4.8 1.6 0 2L3.5 12.9c-.7.4-1.7-.1-1.7-1V1.9z'/></svg>") center / contain no-repeat;
+  transform: translateX(6%);
+}
+
+.replay-button:hover {
+  border-color: var(--play-fg);
+  background-color: var(--play-bg);
+}
+
+.replay-button:active {
+  transform: scale(0.93);
+}
+
+/* 触控热区统一 44px（视觉尺寸不变） */
+.card a.Search::after,
+.replay-button::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--audio-sent-size) - 44px) / 2);
+  border-radius: 50%;
+}
+
+.Question .VocabAudio .replay-button::after {
+  inset: calc((var(--audio-word-size) - 44px) / 2);
+}
+
+.card a.Search:focus-visible,
+.replay-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 答案区 ---------- */
+.Answer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: 9px;
+  padding: 15px;
+  background-color: var(--canvas-inset);
+  border: 1px solid var(--border);
+  border-top-width: 0;
+}
+
+.VocabFurigana {
+  width: 100%;
+  padding-left: 0;
+  font-size: var(--text-lead);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.05em;
+}
+
+/* 背面读音行 + 单词播放键：题面只保留查词按钮，与正面逐像素一致，翻面不再换行 */
+.AnswerHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  column-gap: 8px;
+  width: 100%;
+}
+
+.AnswerHead .VocabFurigana {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: auto;
+}
+
+.AnswerHead .VocabAudio {
+  flex: 0 0 auto;
+  width: var(--audio-sent-size);
+  margin-top: calc((1.35 * var(--text-lead) - var(--audio-sent-size)) / 2);
+}
+
+.AnswerHead .VocabAudio:empty {
+  display: none;
+}
+
+.VocabPoS {
+  width: 100%;
+  font-size: 1em;
+  line-height: 1.6;
+}
+
+.VocabDef {
+  color: var(--fg);
+}
+
+.VocabDef img {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  width: auto;
+  height: auto;
+  margin-top: 6px;
+  border-radius: 8px;
+}
+
+.VocabPlus {
+  width: 100%;
+  color: var(--fg-subtle);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* 句子类型标签（［例］［関］［対］［訳］［補］）：保留汉字，不加底框（避免显宽、与后文相碰） */
+.card .SentKanji em,
+.card .SentFurigana em,
+.card .VocabPlus em,
+.card .VocabPoS em,
+.card .VocabFurigana em {
+  font-style: normal;
+  font-size: var(--text-sm);
+  letter-spacing: 0;
+  color: var(--accent);
+  opacity: var(--label-opacity);
+}
+
+/* 译文标签只留细线箭头（装饰性）：仍占原 ［訳］ 3em 槽位，正文起点与 ［例］ 行保持对齐 */
+.card .SentDef em {
+  position: relative;
+  display: inline-block;
+  width: 3em;
+  font-style: normal;
+  font-size: var(--text-sm);
+  letter-spacing: 0;
+  color: transparent;
+  white-space: nowrap;
+}
+
+.card .SentDef em::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.2em;
+  height: 1.2em;
+  transform: translate(-50%, -50%);
+  background-color: var(--accent);
+  opacity: calc(var(--label-opacity) * 0.82);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4 12h15'/><path d='M13.5 6.5 19 12l-5.5 5.5'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4 12h15'/><path d='M13.5 6.5 19 12l-5.5 5.5'/></svg>") center / contain no-repeat;
+}
+
+/* ---------- 例句区 ---------- */
+.SentenceList {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: 0;
+  width: 100%;
+  min-height: 0;
+  padding: 4px 16px 10px 16px;
+  background-color: var(--canvas-elevated);
+  border: 1px solid var(--border);
+  border-top-width: 0;
+  border-radius: 0 0 var(--border-radius) var(--border-radius);
+}
+
+.Sentence {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  column-gap: 8px;
+  padding: 11px 0;
+}
+
+.Sentence + .Sentence {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.SentGroup {
+  display: grid;
+  flex: 1 1 0%;
+  row-gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* 正面例句：语境墨色，目标词朱砂 */
+.SentKanji {
+  flex: 1 1 0%;
+  color: var(--fg-context);
+  line-height: 1.5;
+  padding-top: 0.05em;
+}
+
+.SentKanji span {
+  color: inherit !important;
+  background-color: inherit !important;
+  font-weight: inherit !important;
+  font-style: inherit !important;
+}
+
+/* 背面例句 */
+.SentFurigana {
+  overflow-wrap: break-word;
+  word-break: break-all;
+  line-height: 1.5;
+  line-break: anywhere;
+  -webkit-line-break: anywhere;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--fg);
+  padding-top: 0.1em;
+}
+
+.SentFurigana rt {
+  font-size: 0.68em;
+  letter-spacing: 0.04em;
+  color: var(--fg-subtle);
+}
+
+.SentFurigana b,
+.SentFurigana strong,
+.SentKanji b,
+.SentKanji strong {
+  color: var(--accent);
+  font-weight: inherit;
+}
+
+.SentFurigana b rt,
+.SentFurigana strong rt,
+.SentKanji b rt,
+.SentKanji strong rt {
+  color: var(--fg-subtle);
+}
+
+.SentFurigana i {
+  font-style: italic;
+}
+
+.SentFurigana u {
+  text-decoration-line: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.SentFurigana .antonym {
+  color: var(--antonym);
+}
+
+.SentFurigana .synonym {
+  color: var(--synonym);
+}
+
+.SentDef {
+  color: var(--fg-subtle);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  padding-top: 1px;
+}
+
+/* 模糊模式（自测） */
+.VocabPlus.blur,
+.VocabKanji.blur,
+.VocabFurigana.blur {
+  filter: blur(10px);
+}
+
+.SentKanji.blur b,
+.SentKanji.blur strong {
+  color: var(--canvas-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+/* ---------- 备注区（例句下方；无备注不显示） ----------
+   备注正文与例句 / 译文正文同列：左内边距 = 16px + 3em（手机 x=72 / 桌面 x=172） */
+.Memo {
+  position: relative;
+  width: 100%;
+  margin-top: 10px;
+  padding: 31px 16px 12px calc(16px + 3em);
+  background-color: var(--canvas-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  color: var(--fg);
+  font-size: var(--text-sm);
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 无备注（手机端 / 未装插件）：整块不渲染 */
+.Memo:empty {
+  display: none;
+}
+
+/* 备注纸签：只留铅笔图标（不进入字段内容、不会被保存） */
+.Memo::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  width: 15px;
+  height: 15px;
+  background-color: var(--accent);
+  opacity: var(--label-opacity);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='black' d='M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='black' d='M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/></svg>") center / contain no-repeat;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.Memo img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  width: auto;
+  height: auto;
+  margin: 8px 0 2px;
+  border-radius: 8px;
+}
+
+/* 桌面端装了就地编辑插件：{{edit:Memo}} 被包成 .eip-field（contenteditable） */
+.Memo .eip-field {
+  min-height: 1.75em;
+  border-radius: 8px;
+  outline: none;
+  cursor: text;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.Memo .eip-field:hover {
+  background-color: var(--accent-soft);
+  box-shadow: 0 0 0 6px var(--accent-soft);
+}
+
+.Memo .eip-field:focus {
+  background-color: var(--canvas-inset);
+  box-shadow: 0 0 0 6px var(--canvas-inset);
+}
+
+/* 空态入口（仅桌面端 + 插件时出现） */
+.Memo .eip-field:empty::before {
+  content: "＋ 点这里记一条备注";
+  color: var(--fg-subtle);
+  opacity: var(--placeholder-opacity);
+  pointer-events: none;
+}
+
+/* ---------- 中屏（≥475px） ---------- */
+@media (min-width: 475px) {
+  .CardSide {
+    padding: 0 24px;
+    max-width: 720px;
+  }
+
+  .Top {
+    margin: 6px 17px 12px;
+    font-size: 13px;
+  }
+
+  .Question {
+    min-height: 112px;
+    padding: 12px 16px;
+  }
+
+  .Answer {
+    padding: 18px 16px;
+    row-gap: 10px;
+  }
+
+  .SentenceList {
+    padding: 6px 16px 12px 16px;
+  }
+
+  .Sentence {
+    padding: 13px 0;
+  }
+}
+
+/* ---------- 大屏 ---------- */
+@media (min-width: 1024px) {
+  .CardSide {
+    max-width: 720px;
+  }
+}
+
+/* ---------- 小屏专属收紧（<475px） ---------- */
+@media (max-width: 474px) {
+  .Top {
+    font-size: 11.5px;
+    margin: 6px 17px 8px;
+  }
+
+  .Question {
+    min-height: 92px;
+    padding: 10px 16px;
+  }
+
+  .Sentence {
+    padding: 10px 0;
+  }
+
+  .Answer {
+    padding: 14px 16px;
+  }
+
+  .Memo {
+    margin-top: 8px;
+    padding: 28px 16px 10px calc(16px + 3em);
+  }
+
+  .Memo::before {
+    top: 6px;
+  }
+}
+
+/* ---------- 旗标底色（1 红 · 2 橙 · 3 绿 · 4 蓝 · 5 粉 · 6 青 · 7 紫） ---------- */
+/* 页面底色随卡片旗标轻染；正文墨色与朱砂点缀保持不变。未设旗标用默认和纸色。 */
+/* 旗标 1 · 红（昼） */
+:root[data-card-flag="flag1"] {
+  --canvas: #f6e0dc;
+  --canvas-elevated: #fff8f6;
+  --canvas-inset: #fbe9e5;
+  --border: #e9cbc4;
+  --border-subtle: #f2dbd6;
+}
+
+/* 旗标 2 · 橙（昼） */
+:root[data-card-flag="flag2"] {
+  --canvas: #f8e8d2;
+  --canvas-elevated: #fffaf4;
+  --canvas-inset: #fcefdd;
+  --border: #ebd2b4;
+  --border-subtle: #f4e0c9;
+}
+
+/* 旗标 3 · 绿（昼） */
+:root[data-card-flag="flag3"] {
+  --canvas: #e9efe3;
+  --canvas-elevated: #fbfdf8;
+  --canvas-inset: #eff5ea;
+  --border: #d2ddc7;
+  --border-subtle: #e3ebdb;
+}
+
+/* 旗标 4 · 蓝（昼） */
+:root[data-card-flag="flag4"] {
+  --canvas: #e6edf4;
+  --canvas-elevated: #fafcff;
+  --canvas-inset: #edf3f9;
+  --border: #cbd9e8;
+  --border-subtle: #dfe9f2;
+}
+
+/* 旗标 5 · 粉（昼） */
+:root[data-card-flag="flag5"] {
+  --canvas: #f8e3ea;
+  --canvas-elevated: #fff9fb;
+  --canvas-inset: #fbedf2;
+  --border: #ebcfd9;
+  --border-subtle: #f5dfe6;
+}
+
+/* 旗标 6 · 青（昼） */
+:root[data-card-flag="flag6"] {
+  --canvas: #e3efee;
+  --canvas-elevated: #f9fdfc;
+  --canvas-inset: #ebf5f4;
+  --border: #c7dcd9;
+  --border-subtle: #dcebe9;
+}
+
+/* 旗标 7 · 紫（昼） */
+:root[data-card-flag="flag7"] {
+  --canvas: #ede7f3;
+  --canvas-elevated: #fcfaff;
+  --canvas-inset: #f3edf8;
+  --border: #d8cee4;
+  --border-subtle: #e8e0f0;
+}
+
+/* 旗标 1 · 红（夜） */
+:root.night-mode[data-card-flag="flag1"],
+:root.night_mode[data-card-flag="flag1"],
+:root.nightMode[data-card-flag="flag1"],
+:root[data-card-flag="flag1"] .night_mode,
+:root[data-card-flag="flag1"] .nightMode,
+[data-bs-theme="dark"][data-card-flag="flag1"] {
+  --canvas: #211614;
+  --canvas-elevated: #2c1d1a;
+  --canvas-inset: #33221f;
+  --border: #4b322d;
+  --border-subtle: #3d2925;
+}
+
+/* 旗标 2 · 橙（夜） */
+:root.night-mode[data-card-flag="flag2"],
+:root.night_mode[data-card-flag="flag2"],
+:root.nightMode[data-card-flag="flag2"],
+:root[data-card-flag="flag2"] .night_mode,
+:root[data-card-flag="flag2"] .nightMode,
+[data-bs-theme="dark"][data-card-flag="flag2"] {
+  --canvas: #211a13;
+  --canvas-elevated: #2c241a;
+  --canvas-inset: #33291d;
+  --border: #4b3c2b;
+  --border-subtle: #3e3224;
+}
+
+/* 旗标 3 · 绿（夜） */
+:root.night-mode[data-card-flag="flag3"],
+:root.night_mode[data-card-flag="flag3"],
+:root.nightMode[data-card-flag="flag3"],
+:root[data-card-flag="flag3"] .night_mode,
+:root[data-card-flag="flag3"] .nightMode,
+[data-bs-theme="dark"][data-card-flag="flag3"] {
+  --canvas: #161d16;
+  --canvas-elevated: #1f291f;
+  --canvas-inset: #243125;
+  --border: #374837;
+  --border-subtle: #2d3b2d;
+}
+
+/* 旗标 4 · 蓝（夜） */
+:root.night-mode[data-card-flag="flag4"],
+:root.night_mode[data-card-flag="flag4"],
+:root.nightMode[data-card-flag="flag4"],
+:root[data-card-flag="flag4"] .night_mode,
+:root[data-card-flag="flag4"] .nightMode,
+[data-bs-theme="dark"][data-card-flag="flag4"] {
+  --canvas: #141a21;
+  --canvas-elevated: #1c2630;
+  --canvas-inset: #222e39;
+  --border: #303f52;
+  --border-subtle: #283446;
+}
+
+/* 旗标 5 · 粉（夜） */
+:root.night-mode[data-card-flag="flag5"],
+:root.night_mode[data-card-flag="flag5"],
+:root.nightMode[data-card-flag="flag5"],
+:root[data-card-flag="flag5"] .night_mode,
+:root[data-card-flag="flag5"] .nightMode,
+[data-bs-theme="dark"][data-card-flag="flag5"] {
+  --canvas: #21161a;
+  --canvas-elevated: #2c1f24;
+  --canvas-inset: #34252b;
+  --border: #4c3540;
+  --border-subtle: #3e2c34;
+}
+
+/* 旗标 6 · 青（夜） */
+:root.night-mode[data-card-flag="flag6"],
+:root.night_mode[data-card-flag="flag6"],
+:root.nightMode[data-card-flag="flag6"],
+:root[data-card-flag="flag6"] .night_mode,
+:root[data-card-flag="flag6"] .nightMode,
+[data-bs-theme="dark"][data-card-flag="flag6"] {
+  --canvas: #131e1d;
+  --canvas-elevated: #1b2928;
+  --canvas-inset: #213230;
+  --border: #2e4744;
+  --border-subtle: #283c3a;
+}
+
+/* 旗标 7 · 紫（夜） */
+:root.night-mode[data-card-flag="flag7"],
+:root.night_mode[data-card-flag="flag7"],
+:root.nightMode[data-card-flag="flag7"],
+:root[data-card-flag="flag7"] .night_mode,
+:root[data-card-flag="flag7"] .nightMode,
+[data-bs-theme="dark"][data-card-flag="flag7"] {
+  --canvas: #1b1621;
+  --canvas-elevated: #251f2e;
+  --canvas-inset: #2c2536;
+  --border: #42374f;
+  --border-subtle: #382f43;
+}
+
+/* ---------- AnkiWeb ---------- */
+#quiz {
+  --canvas: #f3ede1;
+}
+
+:root[data-card-flag="flag1"] #quiz {
+  --canvas: #f6e0dc;
+}
+
+:root[data-card-flag="flag2"] #quiz {
+  --canvas: #f8e8d2;
+}
+
+:root[data-card-flag="flag3"] #quiz {
+  --canvas: #e9efe3;
+}
+
+:root[data-card-flag="flag4"] #quiz {
+  --canvas: #e6edf4;
+}
+
+:root[data-card-flag="flag5"] #quiz {
+  --canvas: #f8e3ea;
+}
+
+:root[data-card-flag="flag6"] #quiz {
+  --canvas: #e3efee;
+}
+
+:root[data-card-flag="flag7"] #quiz {
+  --canvas: #ede7f3;
+}
+
+#quiz #qa {
+  margin-top: 0;
+}
+
+#quiz .CardSide {
+  padding: 0;
+  filter: none;
+}
+
+/* ---------- iOS 思源宋体振假名高度修复 ---------- */
+.ios rt,
+.safari rt {
+  transform: translateY(0.6em);
+}
+
+/* ---------- 减少动态偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .replay-button,
+  .card a.Search,
+  a.Feedback {
+    transition: none;
+  }
+}
+
+
+/* ---------- 逆引き训练（假名→原型 / 变形→原型） ---------- */
+.Top .Level {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.RevType {
+  flex: 0 0 auto;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--fg-subtle);
+}
+.Question.RevQ {
+  min-height: 130px;
+  justify-content: center;
+  border-top-width: 1px;
+  border-radius: var(--border-radius);
+}
+.RevMain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
+}
+.RevKana {
+  font-family: 'KleeOne LXGW Mono GB', 'Source Han Serif JP', serif;
+  font-size: 38px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  color: var(--fg);
+}
+.RevWordBig {
+  font-family: 'KleeOne LXGW Mono GB', 'Source Han Serif JP', serif;
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.05em;
+  color: var(--fg);
+}
+.RevSub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--fg-subtle);
+}
+.RevPosTag {
+  padding: 1px 8px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--fg-context);
+  background: var(--canvas-inset);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.RevPitch {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--accent);
+}
+.RevAsk {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--fg-subtle);
+}
+.Answer.RevBack {
+  align-items: stretch;
+  border-top-width: 1px;
+  border-radius: var(--border-radius);
+}
+.RevGiven {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  width: 100%;
+  padding-bottom: 9px;
+  border-bottom: 1px dashed var(--border);
+  font-family: var(--font-ui);
+}
+.RevGivenLabel {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--fg-subtle);
+}
+.RevFormInline {
+  font-family: 'KleeOne LXGW Mono GB', 'Source Han Serif JP', serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.RevFormName {
+  font-size: 12px;
+  color: var(--fg-context);
+}
+.RevFormRule {
+  flex: 1 0 100%;
+  font-size: 12px;
+  color: var(--fg-subtle);
+}
+.RevWord {
+  font-family: 'KleeOne LXGW Mono GB', 'Source Han Serif JP', serif;
+  font-size: 27px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+}
+.RevPosLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.RevDef {
+  font-size: var(--text-base);
+  line-height: 1.7;
+  color: var(--fg);
+}
+.RevPlus {
+  font-size: var(--text-sm, 0.9em);
+  line-height: 1.7;
+  color: var(--fg-context);
+}
+.RevSentList {
+  width: 100%;
+  margin-top: 2px;
+}
+.RevMemo {
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 12px;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm, 0.9em);
+  line-height: 1.7;
+  color: var(--fg-context);
+  background: var(--canvas-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+.RevMemoLabel {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--fg-subtle);
+}
+.RevMemoText {
+  white-space: pre-wrap;
+}
+
+
+
+
+/* swap-demo-v1 */
+.Top .SwapBadge {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  color: var(--accent);
+  background: var(--canvas-elevated);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  opacity: 0.92;
+}
+#BackSide .SwapHeadKanji { display: none; }
+#BackSide.SwapOn .SwapHeadKana { display: none; }
+#BackSide.SwapOn .SwapHeadKanji { display: inline; }
+#BackSide.SwapOn .AnswerHead h2 { line-height: 1.4; }
+#BackSide .SwapHeadSource { display: none; }
+#BackSide.SwapOn .SwapHeadSource {
+  display: block;
+  margin-top: 0.12em;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: var(--fg-subtle);
+}
+#BackSide.SwapOn .SwapHeadSource:empty { display: none; }
+#BackSide.SwapOn .SwapHeadKanji rt {
+  font-size: 0.46em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--fg-subtle);
+}
