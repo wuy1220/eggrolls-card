@@ -143,6 +143,8 @@ body,
   --label-indent-text: calc(-54 / 18 * 1em);
   --label-indent2-padding: calc(11 / 18 * 1em);
   --label-indent2-text: calc(-13 / 18 * 1em);
+  /* 补偿全角［ 字形自带的左侧留白，让 ［例］/［自動1］ 的可见左缘与词头对齐 */
+  --label-align-shift: calc(var(--text-sm) * 0.63);
 
   /* 深色模式可单独提亮的次级元素透明度 */
   --pitch-opacity: 0.9;
@@ -266,7 +268,7 @@ body,
 .LabelIndent,
 .LabelIndent2 {
   padding-left: 0;
-  text-indent: 0;
+  text-indent: calc(var(--label-align-shift) * -1);
 }
 
 /* ---------- 顶栏：等级 · 版本/反馈 ---------- */
@@ -763,12 +765,12 @@ i.update-dot {
 }
 
 /* ---------- 备注区（例句下方；无备注不显示） ----------
-   备注正文与例句 / 译文正文同列：左内边距 = 16px + 3em（手机 x=72 / 桌面 x=172） */
+   备注正文与例句 / 译文正文同列：左内边距 = 16px + 3em − 标签补偿（手机 x=61 / 桌面 x=161） */
 .Memo {
   position: relative;
   width: 100%;
   margin-top: 10px;
-  padding: 31px 16px 12px calc(16px + 3em);
+  padding: 31px 16px 12px calc(16px + 3em - var(--label-align-shift));
   background-color: var(--canvas-elevated);
   border: 1px solid var(--border);
   border-radius: var(--border-radius);
@@ -898,7 +900,7 @@ i.update-dot {
 
   .Memo {
     margin-top: 8px;
-    padding: 28px 16px 10px calc(16px + 3em);
+    padding: 28px 16px 10px calc(16px + 3em - var(--label-align-shift));
   }
 
   .Memo::before {
