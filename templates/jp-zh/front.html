@@ -586,7 +586,7 @@
   setAnkiWebAudio()
 </script>
 
-<!-- swap-demo-v9 -->
+<!-- swap-demo-v10 -->
 <script>
   (function () {
 // Conjugation engine for eggrolls deck drill (D). Pure functions; no DOM.
@@ -1184,7 +1184,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
         if (c.nodeType === 3) out.push([c, inB])
         else if (c.nodeType === 1) {
           var nm = c.nodeName.toLowerCase()
-          if (nm !== 'rt' && nm !== 'rp') collectTextNodes(c, inB || nm === 'b', out)
+          if (nm !== 'rt' && nm !== 'rp' && nm !== 'em') collectTextNodes(c, inB || nm === 'b', out)
         }
       }
     }
@@ -1218,6 +1218,74 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       }
     }
 
+
+    // Mask every visible character of a target word (spaces kept) so the
+    // sentence keeps its width without exposing kanji or kana readings.
+    function maskChars(s) {
+      return s.replace(/[^\s\u3000]/g, '■')
+    }
+
+    function maskBounded(text, map) {
+      var keys = []
+      for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && k) keys.push(k)
+      keys.sort(function (a, b) { return b.length - a.length })
+      var s = text
+      for (var i = 0; i < keys.length; i++) {
+        var block = ''
+        for (var j = 0; j < keys[i].length; j++) block += '■'
+        s = replaceBounded(s, keys[i], block)
+      }
+      return s
+    }
+
+    // Standalone 来 (same test as kuruSentence) becomes a block, not a reading.
+    function kuruMask(s) {
+      if (s.indexOf('来') < 0) return s
+      var out = ''
+      for (var i = 0; i < s.length; i++) {
+        var ch = s.charAt(i)
+        if (ch === '来') {
+          var prev = i > 0 ? s.charAt(i - 1) : ''
+          var next = i + 1 < s.length ? s.charAt(i + 1) : ''
+          if (!(prev && HAS_KANJI.test(prev)) && !(next && HAS_KANJI.test(next))) {
+            if (kuruReadingAfter(s.slice(i + 1))) { out += '■'; continue }
+          }
+        }
+        out += ch
+      }
+      return out
+    }
+
+    // On an inflected swapped front, showing the target in kana inside example
+    // sentences would leak the dictionary reading. Mask the whole target word
+    // (kanji + okurigana, e.g. 掛かる / よい) and any remaining target kanji
+    // inside related words instead of converting them to kana.
+    function maskSentenceText(map) {
+      var hasMap = false
+      if (map) for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && k) { hasMap = true; break }
+      var els = document.querySelectorAll('#FrontSide .SentenceList .SentKanji')
+      for (var i = 0; i < els.length; i++) {
+        var bs = els[i].querySelectorAll('b')
+        for (var b = 0; b < bs.length; b++) {
+          var txt = bs[b].textContent
+          var masked = maskChars(txt)
+          if (masked !== txt) bs[b].textContent = masked
+        }
+        if (!hasMap && !IS_KURU) continue
+        var nodes = []
+        collectTextNodes(els[i], false, nodes)
+        for (var n = 0; n < nodes.length; n++) {
+          if (nodes[n][1]) continue
+          var nd = nodes[n]
+          var s = nd[0].nodeValue
+          var t = s
+          if (hasMap) t = maskBounded(t, map)
+          if (IS_KURU) t = kuruMask(t)
+          if (t !== s) nd[0].nodeValue = t
+        }
+      }
+    }
+
     function addBadge(main) {
       var top = main.querySelector('.Top')
       if (!top || top.querySelector('.SwapBadge')) return
@@ -1240,7 +1308,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
         if (inflected) p.style.display = 'none'
         else p.textContent = pitch
       }
-      swapSentenceText(SENT_MAP)
+      if (inflected) maskSentenceText(SENT_MAP)
+      else swapSentenceText(SENT_MAP)
       main.className += ' SwapOn'
       addBadge(main)
     }
