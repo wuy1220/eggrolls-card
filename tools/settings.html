@@ -252,7 +252,7 @@
   <header>
     <div class="brand">eggrolls 卡面 · 随机对调</div>
     <h1>对调模式设置</h1>
-    <p class="lede">开关对调模式、调节每次翻面出现对调的概率、单独开关每种变形题面，并配置学习增强（沉浸学习页 / 变形解析 / 渐进提示 / 自适应抽形 / 快捷操作）。调整后复制右侧配置，粘贴到正面模板的 <code>CONFIG()</code> 里即可。</p>
+    <p class="lede">开关对调模式、调节每次翻面出现对调的概率、单独开关每种变形题面，并配置学习增强（沉浸学习交互 / 变形解析 / 渐进提示 / 自适应抽形 / 快捷操作）。调整后复制右侧配置，粘贴到正面模板的 <code>CONFIG()</code> 里即可。</p>
   </header>
 
   <div class="layout">
@@ -324,11 +324,11 @@
         <div class="panel-head">
           <div>
             <h2>学习增强</h2>
-            <p class="hint">以下选项对普通卡与对调卡都生效；沉浸学习页主要面向 AnkiDroid。</p>
+            <p class="hint">以下选项对普通卡与对调卡都生效；沉浸学习交互（手势评分 / 快捷操作）主要面向 AnkiDroid。</p>
           </div>
         </div>
-        <div style="font-weight:600;font-size:14px;margin-bottom:8px">沉浸学习页</div>
-        <div class="chips" style="margin-top:0" role="group" aria-label="沉浸学习页适用范围">
+        <div style="font-weight:600;font-size:14px;margin-bottom:8px">沉浸学习交互</div>
+        <div class="chips" style="margin-top:0" role="group" aria-label="沉浸学习交互适用范围">
           <button type="button" class="chip-btn" data-imm="android">仅 AnkiDroid</button>
           <button type="button" class="chip-btn" data-imm="all">所有端</button>
           <button type="button" class="chip-btn" data-imm="off">关闭</button>
@@ -400,7 +400,7 @@
             <li>选择「卡片 1（日-中）」，在正面模板开头的 <code>CONFIG()</code> 里找到 <code>swap: { … },</code> 整段</li>
             <li>用这里生成的片段替换 <code>swap: { … },</code> 与 <code>study: { … },</code> 整段，保存</li>
             <li>配置随笔记类型同步：桌面端保存后同步一次，AnkiDroid 也会生效</li>
-            <li>沉浸学习页需在 AnkiDroid 设置里开启「全屏（隐藏系统栏和回答按钮）」</li>
+            <li>沉浸学习交互需在 AnkiDroid 设置里开启「全屏（隐藏系统栏和回答按钮）」</li>
           </ol>
         </div>
       </section>
@@ -448,9 +448,9 @@
     { key: '連用形', desc: 'ナ形 · 连用形', sample: 'しずかに' }
   ]
   var IMM_TEXT = {
-    android: '仅 AnkiDroid 显示沉浸学习页（极简顶栏 + 手势评分，无底部按钮栏）；桌面端保持原样。需在 AnkiDroid 设置 → 学习 中开启「全屏（隐藏系统栏和回答按钮）」。',
-    all: '桌面端（自动隐藏 Anki 按钮条）与 AnkiDroid 都使用沉浸学习页。',
-    off: '关闭沉浸学习页，使用平台默认界面。'
+    android: '仅 AnkiDroid 显示自定义学习交互（轻点翻面 + 底部手势评分 + 快捷操作；不绘制顶栏，无底部按钮栏）；桌面端保持原样。需在 AnkiDroid 设置 → 学习 中开启「全屏（隐藏系统栏和回答按钮）」。',
+    all: '桌面端（自动隐藏 Anki 按钮条）与 AnkiDroid 都使用自定义学习交互（不绘制顶栏）。',
+    off: '关闭自定义学习交互，使用平台默认界面。'
   }
 
   var state = loadState()
@@ -574,7 +574,7 @@
     lines.push('        },')
     lines.push('      },')
     lines.push('      study: {               // 学习增强（AnkiDroid 优先）')
-    lines.push("        immersive: '" + state.study.immersive + "', // 沉浸学习页: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端")
+    lines.push("        immersive: '" + state.study.immersive + "', // 沉浸交互: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端")
     lines.push(padTo('        explain: ' + state.study.explain + ',', 29) + '// 背面点词头展开变形解析（行内文字，默认收起）')
     lines.push(padTo('        hint: ' + state.study.hint + ',', 27) + '// 变形题面的 ■ 遮罩可点击逐字提示')
     lines.push(padTo('        adaptive: ' + state.study.adaptive + ',', 27) + '// 自适应抽形：偏向未练/少练的变形，减少连续重复')

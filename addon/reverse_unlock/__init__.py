@@ -3,7 +3,7 @@
 
 - 打开 Anki 时 (profile_did_open) 与同步完成后 (sync_did_finish) 自动执行:
   1. 模板同步自愈: 若 live 的 eggrolls-JLPT10k-v3 正面/背面模板或样式缺少
-     v13 标记（常见于云端旧模板覆盖本地，或只同步了部分字段），从插件
+     v14 标记（常见于云端旧模板覆盖本地，或只同步了部分字段），从插件
      assets/ 里随插件分发的仓库模板写回（保留 live 中已有的 swap/study
      自定义设置），并同时标脏 templates / notetypes / col 以便下次同步上传。
   2. 补标签: 给已学正向卡 (ord 0, type 1/2/3) 的 eggrolls 笔记补 `$swap_demo`。

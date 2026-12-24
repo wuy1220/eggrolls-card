@@ -26,8 +26,8 @@ import eggrolls_core as core
 _LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unlock.log")
 
 IMM_ITEMS = [
-    ("android", "仅 AnkiDroid（自绘沉浸学习页）"),
-    ("all", "所有端（桌面端也使用沉浸页）"),
+    ("android", "仅 AnkiDroid（自定义学习交互）"),
+    ("all", "所有端（桌面端也使用自定义交互）"),
     ("off", "关闭（使用平台默认界面）"),
 ]
 
@@ -85,7 +85,7 @@ class SettingsDialog(QDialog):
         # ---------------- study ----------------
         root.addWidget(QLabel("<b>学习增强</b>"))
         imm_row = QHBoxLayout()
-        imm_row.addWidget(QLabel("沉浸学习页"))
+        imm_row.addWidget(QLabel("沉浸学习交互"))
         self.cmb_imm = QComboBox()
         for val, label in IMM_ITEMS:
             self.cmb_imm.addItem(label, val)
@@ -102,8 +102,8 @@ class SettingsDialog(QDialog):
         root.addWidget(self.chk_quick)
 
         note = QLabel(
-            "提示：AnkiDroid 沉浸学习页需要在 AnkiDroid 设置 → 学习 中开启"
-            "「全屏（隐藏系统栏和回答按钮）」，模板才会接管顶栏与评分按钮。"
+            "提示：AnkiDroid 自定义学习交互需要在 AnkiDroid 设置 → 学习 中开启"
+            "「全屏（隐藏系统栏和回答按钮）」，模板才会接管轻点翻面、手势评分与快捷操作。"
         )
         note.setWordWrap(True)
         root.addWidget(note)

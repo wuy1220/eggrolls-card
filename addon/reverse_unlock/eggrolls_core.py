@@ -2,7 +2,7 @@
 """eggrolls 卡面插件核心（纯函数，不依赖 aqt，便于离线自测）.
 
 职责:
-  - 检测模板/样式是否缺少 v13 标记（同步自愈判断）
+  - 检测模板/样式是否缺少 v14 标记（同步自愈判断：无顶栏，仅自定义学习交互）
   - 解析 / 生成 / 写回 CONFIG().settings 里的 swap 与 study 配置块
   - 把用户设置迁移到仓库模板上（修复旧版模板时保留自定义设置）
 """
@@ -13,7 +13,7 @@ import time
 
 NT_ID = 1756866447451
 SWAP_TAG = "$swap_demo"
-VERSION_MARK = "<!-- swap-demo-v13 -->"
+VERSION_MARK = "<!-- swap-demo-v14 -->"
 
 FORMS = [
     "ます形", "て形", "た形", "ない形", "ば形", "可能形", "受身形",
@@ -33,9 +33,10 @@ Q_MARKERS = (
     "ImmQuick",
     "immQuickRun",
     "immHoldFire",
+    "v14: 不绘制自绘顶栏",
 )
 A_MARKERS = ("SwapHeadSource",)
-CSS_MARKERS = ("/* swap-demo-v1 */", "/* eggrolls-study-v13 */")
+CSS_MARKERS = ("/* swap-demo-v1 */", "/* eggrolls-study-v14 */")
 
 IMM_DEFAULT = "android"
 
@@ -199,7 +200,7 @@ def render_study_block(study, base: str = "      ") -> str:
         imm = IMM_DEFAULT
     lines = [
         base + "study: {               // 学习增强（AnkiDroid 优先）",
-        i1 + "immersive: '%s', // 沉浸学习页: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端" % imm,
+        i1 + "immersive: '%s', // 沉浸交互: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端" % imm,
         _pad(i1 + "explain: %s," % _js_bool(study.get("explain", True)), 29)
         + "// 背面点词头展开变形解析（行内文字，默认收起）",
         _pad(i1 + "hint: %s," % _js_bool(study.get("hint", True)), 29)

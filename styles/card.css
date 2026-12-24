@@ -1328,16 +1328,12 @@ i.update-dot {
   color: var(--fg-subtle);
 }
 
-/* eggrolls-study-v13 */
+/* eggrolls-study-v14 */
 :root {
-  --imm-bar-bg: rgba(255, 252, 244, 0.86);
   --imm-again-glow: rgba(192, 70, 58, 0.55);
   --imm-hard-glow: rgba(176, 82, 44, 0.55);
   --imm-good-glow: rgba(44, 122, 107, 0.55);
   --imm-easy-glow: rgba(58, 106, 160, 0.55);
-  --imm-new-bg: rgba(58, 106, 160, 0.13);
-  --imm-lrn-bg: rgba(176, 82, 44, 0.13);
-  --imm-rev-bg: rgba(44, 122, 107, 0.13);
   --imm-act-undo-bg: rgba(0, 0, 0, 0.055);
   --imm-act-undo-fg: var(--fg);
   --imm-act-bury-bg: rgba(176, 82, 44, 0.15);
@@ -1349,14 +1345,10 @@ i.update-dot {
 :root .night_mode,
 :root .nightMode,
 [data-bs-theme='dark'] {
-  --imm-bar-bg: rgba(36, 32, 27, 0.86);
   --imm-again-glow: rgba(247, 179, 170, 0.45);
   --imm-hard-glow: rgba(244, 176, 140, 0.45);
   --imm-good-glow: rgba(130, 217, 194, 0.45);
   --imm-easy-glow: rgba(159, 199, 244, 0.45);
-  --imm-new-bg: rgba(159, 199, 244, 0.2);
-  --imm-lrn-bg: rgba(244, 176, 140, 0.2);
-  --imm-rev-bg: rgba(130, 217, 194, 0.2);
   --imm-act-undo-bg: rgba(255, 255, 255, 0.1);
   --imm-act-undo-fg: var(--fg);
   --imm-act-bury-bg: rgba(244, 176, 140, 0.2);
@@ -1442,9 +1434,9 @@ i.update-dot {
   color: var(--fg);
 }
 
-/* ---------- 沉浸学习页（v12）：无文字标签、无底部按钮栏 ---------- */
+/* ---------- 沉浸学习交互（v14）：不绘制顶栏，无底部按钮栏 ---------- */
 html.ImmActive body {
-  padding-top: calc(36px + env(safe-area-inset-top, 0px));
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
 }
 html.ImmActive.ImmFront body {
   padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
@@ -1455,97 +1447,6 @@ html.ImmActive.ImmBack body {
 html.ImmActive .Top {
   display: none;
 }
-.ImmBar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  z-index: 9990;
-  box-sizing: border-box;
-  font-family: var(--font-ui);
-  color: var(--fg);
-  text-align: left;
-  -webkit-tap-highlight-color: transparent;
-}
-.ImmBar *,
-.ImmBar *::before,
-.ImmBar *::after {
-  box-sizing: border-box;
-}
-#ImmTop {
-  top: 0;
-  padding: calc(7px + env(safe-area-inset-top, 0px)) 14px 0;
-  background: var(--imm-bar-bg);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
-.ImmTopRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 18px;
-}
-.ImmDeck {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: 0.04em;
-  color: var(--fg-subtle);
-}
-.ImmCounts {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.ImmChip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  padding: 3px 6px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-}
-.ImmChip[hidden],
-.ImmProgress[hidden] {
-  display: none;
-}
-.ImmChipNew {
-  color: var(--antonym);
-  background: var(--imm-new-bg);
-}
-.ImmChipLrn {
-  color: var(--fg-highlight-orange);
-  background: var(--imm-lrn-bg);
-}
-.ImmChipRev {
-  color: var(--synonym);
-  background: var(--imm-rev-bg);
-}
-.ImmProgress {
-  height: 2px;
-  margin: 6px -14px 0;
-  overflow: hidden;
-  background: var(--border-subtle);
-}
-.ImmProgress > i {
-  display: block;
-  width: 0%;
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.28s ease;
-}
-
 /* 正面：底部上滑/点击提示箭头（纯图形，无文案） */
 #ImmHint {
   position: fixed;
@@ -1808,31 +1709,8 @@ html.ImmLocked #ImmHint {
   transform: scale(0.97);
 }
 
-@media (max-width: 365px) {
-  #ImmTop {
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-  .ImmProgress {
-    margin-left: -10px;
-    margin-right: -10px;
-  }
-  .ImmDeck {
-    font-size: 11px;
-  }
-  .ImmChip {
-    min-width: 20px;
-    padding: 3px 5px;
-    font-size: 10.5px;
-  }
-  .ImmPickNext {
-    font-size: 30px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ImmQuick,
-  .ImmProgress > i,
   .ImmToast,
   .MaskHint,
   .ImmPickNext,

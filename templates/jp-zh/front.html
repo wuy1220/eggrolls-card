@@ -88,7 +88,7 @@
         },
       },
       study: {               // 学习增强（AnkiDroid 优先）
-        immersive: 'android', // 沉浸学习页: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端
+        immersive: 'android', // 沉浸交互: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端
         explain: true,       // 背面点词头展开变形解析（行内文字，默认收起）
         hint: true,          // 变形题面的 ■ 遮罩可点击逐字提示
         adaptive: true,      // 自适应抽形：偏向未练/少练的变形，减少连续重复
@@ -593,7 +593,7 @@
   setAnkiWebAudio()
 </script>
 
-<!-- swap-demo-v13 -->
+<!-- swap-demo-v14 -->
 <script>
   (function () {
 // Conjugation engine for eggrolls deck drill (D). Pure functions; no DOM.
@@ -908,7 +908,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       return swapCfg().forms[label] !== false
     }
 
-    // ---------- v13: 学习增强（沉浸学习页 / 渐进提示 / 自适应抽形 / 点词头内联解析 / 快捷操作） ----------
+    // ---------- v14: 学习交互（轻点翻面 / 手势评分 / 快捷操作 / 渐进提示 / 自适应抽形 / 点词头内联解析） ----------
+    // v14: 不绘制自绘顶栏（不读牌组名与计数、不写进度），仅保留自定义学习交互
     var _studyCfg = null
     function studyCfg() {
       if (_studyCfg) return _studyCfg
@@ -963,7 +964,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
           // API 0.0.2+ (AnkiDroid 2.17+): init({developer, version}) returns an instance (methods live on prototype)
           var inst = null
           try { inst = AnkiDroidJS.init({ version: '0.0.3', developer: 'eggrolls-card' }) } catch (e) {}
-          if (inst && typeof inst === 'object' && (typeof inst.ankiShowAnswer === 'function' || typeof inst.ankiGetDeckName === 'function' || typeof inst.ankiBuryCard === 'function')) {
+          if (inst && typeof inst === 'object' && (typeof inst.ankiShowAnswer === 'function' || typeof inst.ankiBuryCard === 'function' || typeof inst.ankiAnswerEase1 === 'function')) {
             IMM_API = inst
             return
           }
@@ -1195,8 +1196,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       setSwapExplain(!(box.classList && box.classList.contains('open')))
     }
 
-    // ---------- 沉浸学习页（极简：无文字标签 / 无按钮栏 / 手势评分） ----------
-    var IMM_STATS = { deck: '', n: null, l: null, r: null, rem: null }
+    // ---------- 沉浸学习交互（v14：无顶栏 / 无按钮栏 / 手势评分 / 快捷操作） ----------
     var IMM_NEXT = { 1: '', 2: '', 3: '', 4: '' }
     var IMM_EASE_OK = { 1: true, 2: true, 3: true, 4: true }
     var IMM_BUILT = false
@@ -1232,26 +1232,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       } catch (e) {}
     }
 
-    function immNum(v) {
-      if (typeof v === 'number' && isFinite(v)) return Math.max(0, Math.round(v))
-      if (typeof v === 'string') {
-        var m = v.match(/-?\d+/)
-        if (m) {
-          var n = parseInt(m[0], 10)
-          if (isFinite(n) && n >= 0) return n
-        }
-      }
-      return null
-    }
-
-    function immDeckName(v) {
-      if (v === null || v === undefined) return ''
-      var s = String(v).replace(/^"|"$/g, '').trim()
-      if (!s) return ''
-      var parts = s.split('::')
-      return parts[parts.length - 1] || s
-    }
-
     function immFormatNext(v) {
       if (v === undefined) return ''
       if (v === null || v === false) return null
@@ -1263,122 +1243,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       var s = String(v).trim()
       if (!s || s === 'null' || s === 'undefined' || s === 'NaN' || s === 'false') return null
       return s.length > 9 ? s.slice(0, 9) : s
-    }
-
-    function immBuildTop() {
-      var top = document.createElement('div')
-      top.id = 'ImmTop'
-      top.className = 'ImmBar ImmTop'
-      top.setAttribute('role', 'status')
-      var row = document.createElement('div')
-      row.className = 'ImmTopRow'
-      var deck = document.createElement('div')
-      deck.className = 'ImmDeck'
-      var counts = document.createElement('div')
-      counts.className = 'ImmCounts'
-      var spec = [
-        ['n', 'ImmChip ImmChipNew'],
-        ['l', 'ImmChip ImmChipLrn'],
-        ['r', 'ImmChip ImmChipRev'],
-      ]
-      for (var i = 0; i < spec.length; i++) {
-        var c = document.createElement('span')
-        c.className = spec[i][1]
-        c.setAttribute('data-count', spec[i][0])
-        c.hidden = true
-        counts.appendChild(c)
-      }
-      row.appendChild(deck)
-      row.appendChild(counts)
-      top.appendChild(row)
-      var bar = document.createElement('div')
-      bar.className = 'ImmProgress'
-      bar.setAttribute('role', 'progressbar')
-      bar.setAttribute('aria-label', 'study progress')
-      bar.setAttribute('aria-valuemin', '0')
-      bar.setAttribute('aria-valuemax', '100')
-      bar.hidden = true
-      var fill = document.createElement('i')
-      bar.appendChild(fill)
-      top.appendChild(bar)
-      return top
-    }
-
-    function immRenderStats() {
-      var top = document.getElementById('ImmTop')
-      if (!top) return
-      if (IMM_STATS.deck) {
-        var de = top.querySelector('.ImmDeck')
-        if (de) de.textContent = IMM_STATS.deck
-      }
-      var vals = { n: IMM_STATS.n, l: IMM_STATS.l, r: IMM_STATS.r }
-      var any = false
-      for (var k in vals) {
-        if (!Object.prototype.hasOwnProperty.call(vals, k)) continue
-        var chip = top.querySelector('.ImmChip[data-count="' + k + '"]')
-        if (!chip) continue
-        if (vals[k] === null) chip.hidden = true
-        else {
-          chip.hidden = false
-          chip.textContent = String(vals[k])
-          any = true
-        }
-      }
-      var bar = top.querySelector('.ImmProgress')
-      if (any) {
-        var total = 0
-        for (var kk in vals) if (Object.prototype.hasOwnProperty.call(vals, kk) && vals[kk] !== null) total += vals[kk]
-        IMM_STATS.rem = total
-        immProgress(total)
-      } else {
-        IMM_STATS.rem = null
-        if (bar) bar.hidden = true
-      }
-    }
-
-    function immProgress(rem) {
-      var top = document.getElementById('ImmTop')
-      if (!top) return
-      var bar = top.querySelector('.ImmProgress')
-      var fill = top.querySelector('.ImmProgress i')
-      if (!bar || !fill) return
-      var d = new Date()
-      var day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()
-      var key = 'eggrollsImmProg|' + (IMM_STATS.deck || 'deck') + '|' + day
-      var start = 0
-      try {
-        var raw = window.localStorage.getItem(key)
-        if (raw) start = parseInt(raw, 10) || 0
-      } catch (e) {}
-      if (!start || rem > start) {
-        start = rem
-        try { window.localStorage.setItem(key, String(start)) } catch (e) {}
-      }
-      var pct = start > 0 ? Math.round((start - rem) * 100 / start) : 0
-      if (pct < 0) pct = 0
-      if (pct > 100) pct = 100
-      fill.style.width = pct + '%'
-      bar.hidden = false
-      bar.setAttribute('aria-valuenow', String(pct))
-    }
-
-    function immRefreshStats() {
-      droidGet('ankiGetDeckName', function (v) {
-        var s = immDeckName(v)
-        if (s) { IMM_STATS.deck = s; immRenderStats() }
-      })
-      droidGet('ankiGetNewCardCount', function (v) {
-        var n = immNum(v)
-        if (n !== null) { IMM_STATS.n = n; immRenderStats() }
-      })
-      droidGet('ankiGetLrnCardCount', function (v) {
-        var n = immNum(v)
-        if (n !== null) { IMM_STATS.l = n; immRenderStats() }
-      })
-      droidGet('ankiGetRevCardCount', function (v) {
-        var n = immNum(v)
-        if (n !== null) { IMM_STATS.r = n; immRenderStats() }
-      })
     }
 
     function immRefreshNext() {
@@ -1645,7 +1509,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
         root.classList.add('ImmActive')
         root.classList.add(isBack ? 'ImmBack' : 'ImmFront')
       }
-      document.body.appendChild(immBuildTop())
       if (isBack) {
         var ui = immBuildBackUi()
         document.body.appendChild(ui.ov)
@@ -1656,7 +1519,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       }
       document.body.appendChild(immBuildQuick())
       bindQuickEvents()
-      immRefreshStats()
     }
 
     function immIsInteractive(target) {
@@ -1664,7 +1526,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       while (el && el !== document.body && el !== document.documentElement) {
         var tag = (el.tagName || '').toLowerCase()
         if (tag === 'a' || tag === 'button' || tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'audio' || tag === 'video') return true
-        if (el.classList.contains && (el.classList.contains('MaskHint') || el.classList.contains('VocabAudio') || el.classList.contains('replay-button') || el.classList.contains('ImmBar') || el.classList.contains('ImmPad') || el.classList.contains('ImmToast') || el.classList.contains('ImmHint') || el.classList.contains('ImmQuick'))) return true
+        if (el.classList.contains && (el.classList.contains('MaskHint') || el.classList.contains('VocabAudio') || el.classList.contains('replay-button') || el.classList.contains('ImmPad') || el.classList.contains('ImmToast') || el.classList.contains('ImmHint') || el.classList.contains('ImmQuick'))) return true
         if (el.getAttribute && el.getAttribute('role') === 'button' && !(el.classList && el.classList.contains('VocabFurigana'))) return true
         el = el.parentNode
       }
