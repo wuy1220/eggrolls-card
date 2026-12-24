@@ -89,9 +89,10 @@
       },
       study: {               // 学习增强（AnkiDroid 优先）
         immersive: 'android', // 沉浸学习页: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端
-        explain: true,       // 背面显示变形解析（原形 → 变形 + 词类/活用型）
+        explain: true,       // 背面点词头展开变形解析（行内文字，默认收起）
         hint: true,          // 变形题面的 ■ 遮罩可点击逐字提示
         adaptive: true,      // 自适应抽形：偏向未练/少练的变形，减少连续重复
+        quick: true,         // 长按底部呼出快捷操作：撤销 / 搁置 / 取消搁置
       },
       lang: 'zh-Hans',      // 显示语言: 'zh-Hans' 简体中文 | 'zh-Hant' 繁体中文
       dict: {
@@ -592,7 +593,7 @@
   setAnkiWebAudio()
 </script>
 
-<!-- swap-demo-v11 -->
+<!-- swap-demo-v13 -->
 <script>
   (function () {
 // Conjugation engine for eggrolls deck drill (D). Pure functions; no DOM.
@@ -907,11 +908,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       return swapCfg().forms[label] !== false
     }
 
-    // ---------- v11: 学习增强（沉浸学习页 / 渐进提示 / 自适应抽形 / 变形解析） ----------
+    // ---------- v13: 学习增强（沉浸学习页 / 渐进提示 / 自适应抽形 / 点词头内联解析 / 快捷操作） ----------
     var _studyCfg = null
     function studyCfg() {
       if (_studyCfg) return _studyCfg
-      var d = { immersive: 'android', explain: true, hint: true, adaptive: true }
+      var d = { immersive: 'android', explain: true, hint: true, adaptive: true, quick: true }
       try {
         if (typeof CONFIG === 'function') {
           var c = CONFIG().settings.study
@@ -922,6 +923,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
             if (typeof c.explain === 'boolean') d.explain = c.explain
             if (typeof c.hint === 'boolean') d.hint = c.hint
             if (typeof c.adaptive === 'boolean') d.adaptive = c.adaptive
+            if (typeof c.quick === 'boolean') d.quick = c.quick
           }
         }
       } catch (e) {}
@@ -933,19 +935,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       var hant = false
       try { hant = CONFIG().settings.lang === 'zh-Hant' } catch (e) {}
       var m = {
-        show: ['显示答案', '顯示答案'],
-        showSub: ['轻点翻面', '輕點翻面'],
-        again: ['忘记', '忘記'],
-        hard: ['困难', '困難'],
-        good: ['良好', '良好'],
-        easy: ['简单', '簡單'],
-        remain: ['余', '餘'],
-        newc: ['新', '新'],
-        lrnc: ['学', '學'],
-        revc: ['复', '複'],
-        learning: ['学习中', '學習中'],
         hintAria: ['点击逐字显示提示', '點擊逐字顯示提示'],
+        explainAria: ['展开或收起变形解析', '展開或收起變形解析'],
+        padAria: ['向上 良好，向右 简单，向左 忘记，向下 困难', '向上 良好，向右 簡單，向左 忘記，向下 困難'],
+        frontAria: ['显示答案', '顯示答案'],
         apiMissing: ['无法调用 AnkiDroid 评分接口', '無法呼叫 AnkiDroid 評分介面'],
+        quickUndo: ['撤销', '撤銷'],
+        quickBury: ['搁置', '擱置'],
+        quickUnbury: ['取消搁置', '取消擱置'],
+        quickDoneUndo: ['已撤销', '已撤銷'],
+        quickDoneBury: ['已搁置', '已擱置'],
+        quickDoneUnbury: ['已取消搁置', '已取消擱置'],
       }
       var pair = m[key] || [key, key]
       return hant ? pair[1] : pair[0]
@@ -953,13 +953,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
 
     // ---------- AnkiDroid JS bridge ----------
     var DROID_BRIDGE_READY = false
+    var IMM_API = null
     function initDroidBridge() {
       if (DROID_BRIDGE_READY) return
       DROID_BRIDGE_READY = true
       try {
-        if (typeof AnkiDroidJS !== 'undefined' && AnkiDroidJS && typeof AnkiDroidJS.init === 'function') {
-          AnkiDroidJS.init(JSON.stringify({ version: '0.0.1', developer: 'eggrolls-card' }))
+        if (typeof AnkiDroidJS === 'undefined' || !AnkiDroidJS || typeof AnkiDroidJS.init !== 'function') return
+        if (typeof AnkiDroidJS === 'function') {
+          // API 0.0.2+ (AnkiDroid 2.17+): init({developer, version}) returns an instance (methods live on prototype)
+          var inst = null
+          try { inst = AnkiDroidJS.init({ version: '0.0.3', developer: 'eggrolls-card' }) } catch (e) {}
+          if (inst && typeof inst === 'object' && (typeof inst.ankiShowAnswer === 'function' || typeof inst.ankiGetDeckName === 'function' || typeof inst.ankiBuryCard === 'function')) {
+            IMM_API = inst
+            return
+          }
         }
+        // legacy 0.0.1 bridge object / test stub
+        AnkiDroidJS.init(JSON.stringify({ version: '0.0.1', developer: 'eggrolls-card' }))
       } catch (e) {}
     }
 
@@ -999,6 +1009,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
         var n = names[i]
         var r = droidCallOne(window, n)
         if (r.ok) return r
+        try {
+          if (IMM_API) {
+            r = droidCallOne(IMM_API, n)
+            if (r.ok) return r
+          }
+        } catch (e) {}
         try {
           if (typeof AnkiDroidJS !== 'undefined' && AnkiDroidJS) {
             r = droidCallOne(AnkiDroidJS, n)
@@ -1102,52 +1118,103 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       return null
     }
 
-    // ---------- 背面变形解析 ----------
+    // ---------- 背面变形解析：默认收起，点词头展开为行内文字（不是卡片） ----------
+    function swapExplainParts() {
+      if (!DEC || !DEC.swap || DEC.form < 0) return null
+      var info = inflectInfo()
+      if (!info || !info.forms || !info.forms[DEC.form]) return null
+      var f = info.forms[DEC.form]
+      var out = formKana(KANA_MAP, DEC.form) || formOut(f, KANA_MAP)
+      if (!out) return null
+      return {
+        label: f.label || '',
+        path: kanji + ' → ' + out,
+        cls: info.klass || '',
+        rule: f.rule || '',
+      }
+    }
+
     function renderSwapExplain() {
-      if (!studyCfg().explain) return
       var back = document.getElementById('BackSide')
       if (!back || !DEC || !DEC.swap || DEC.form < 0) return
       if (back.querySelector('.SwapExplain')) return
-      var info = inflectInfo()
-      if (!info || !info.forms || !info.forms[DEC.form]) return
-      var f = info.forms[DEC.form]
-      var out = formKana(KANA_MAP, DEC.form) || formOut(f, KANA_MAP)
-      if (!out) return
+      if (!studyCfg().explain) return
+      var p = swapExplainParts()
+      if (!p) return
       var head = back.querySelector('.AnswerHead')
       if (!head || !head.parentNode) return
+      var h2 = head.querySelector('h2')
+      if (h2) {
+        h2.setAttribute('role', 'button')
+        h2.setAttribute('tabindex', '0')
+        h2.setAttribute('aria-expanded', 'false')
+        h2.setAttribute('aria-label', studyText('explainAria'))
+      }
+      if (head.classList) head.classList.add('has-explain')
       var box = document.createElement('div')
       box.className = 'SwapExplain'
-      var top = document.createElement('div')
-      top.className = 'SwapExplainTop'
-      var tag = document.createElement('span')
-      tag.className = 'SwapFormTag'
-      tag.textContent = f.label || ''
-      var path = document.createElement('span')
-      path.className = 'SwapExplainPath'
-      path.textContent = kanji + ' → ' + out
-      top.appendChild(tag)
-      top.appendChild(path)
-      if (info.klass) {
-        var cls = document.createElement('span')
-        cls.className = 'SwapClassTag'
-        cls.textContent = info.klass
-        top.appendChild(cls)
-      }
-      box.appendChild(top)
-      if (f.rule) {
-        var rule = document.createElement('div')
-        rule.className = 'SwapExplainRule'
-        rule.textContent = f.rule
-        box.appendChild(rule)
+      box.id = 'SwapExplain'
+      var parts = [
+        ['SwapFormTag', p.label],
+        ['SwapExplainPath', p.path],
+        ['SwapClassTag', p.cls],
+        ['SwapExplainRule', p.rule],
+      ]
+      for (var i = 0; i < parts.length; i++) {
+        if (!parts[i][1]) continue
+        var sp = document.createElement('span')
+        sp.className = parts[i][0]
+        sp.textContent = parts[i][1]
+        box.appendChild(sp)
       }
       head.parentNode.insertBefore(box, head.nextSibling)
     }
 
-    // ---------- AnkiDroid 沉浸学习页 ----------
+    function setSwapExplain(open) {
+      var back = document.getElementById('BackSide')
+      if (!back) return
+      var head = back.querySelector('.AnswerHead.has-explain')
+      var box = back.querySelector('.SwapExplain')
+      if (!head || !box) return
+      if (open) {
+        box.classList.add('open')
+        head.classList.add('is-open')
+      } else {
+        box.classList.remove('open')
+        head.classList.remove('is-open')
+      }
+      var h2 = head.querySelector('h2')
+      if (h2) h2.setAttribute('aria-expanded', open ? 'true' : 'false')
+    }
+
+    function toggleSwapExplain() {
+      var back = document.getElementById('BackSide')
+      if (!back) return
+      var box = back.querySelector('.SwapExplain')
+      if (!box) return
+      setSwapExplain(!(box.classList && box.classList.contains('open')))
+    }
+
+    // ---------- 沉浸学习页（极简：无文字标签 / 无按钮栏 / 手势评分） ----------
     var IMM_STATS = { deck: '', n: null, l: null, r: null, rem: null }
+    var IMM_NEXT = { 1: '', 2: '', 3: '', 4: '' }
+    var IMM_EASE_OK = { 1: true, 2: true, 3: true, 4: true }
     var IMM_BUILT = false
     var IMM_LOCKED = false
+    var IMM_ACTIVE = false
+    var IMM_BACK = false
+    var IMM_ARM = null
     var IMM_TOAST_TIMER = null
+    var IMM_THRESHOLD = 44
+    var IMM_HOLD = null
+    var IMM_HOLD_MS = 420
+    var IMM_HOLD_SLOP = 10
+    var IMM_QUICK = false
+    var IMM_QUICK_HOT = null
+    var IMM_QUICK_TIMER = null
+    var IMM_SWALLOW_TAP = false
+    var IMM_SWALLOW_TIMER = null
+    var IMM_QUICK_BUSY = false
 
     function immToast(msg) {
       try {
@@ -1207,27 +1274,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       row.className = 'ImmTopRow'
       var deck = document.createElement('div')
       deck.className = 'ImmDeck'
-      deck.textContent = studyText('learning')
       var counts = document.createElement('div')
       counts.className = 'ImmCounts'
       var spec = [
-        ['n', studyText('newc'), 'ImmChip ImmChipNew'],
-        ['l', studyText('lrnc'), 'ImmChip ImmChipLrn'],
-        ['r', studyText('revc'), 'ImmChip ImmChipRev'],
+        ['n', 'ImmChip ImmChipNew'],
+        ['l', 'ImmChip ImmChipLrn'],
+        ['r', 'ImmChip ImmChipRev'],
       ]
       for (var i = 0; i < spec.length; i++) {
         var c = document.createElement('span')
-        c.className = spec[i][2]
+        c.className = spec[i][1]
         c.setAttribute('data-count', spec[i][0])
-        c.textContent = spec[i][1] + ' –'
         c.hidden = true
         counts.appendChild(c)
       }
-      var rem = document.createElement('span')
-      rem.className = 'ImmRemain'
-      rem.textContent = ''
-      rem.hidden = true
-      counts.appendChild(rem)
       row.appendChild(deck)
       row.appendChild(counts)
       top.appendChild(row)
@@ -1252,7 +1312,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
         if (de) de.textContent = IMM_STATS.deck
       }
       var vals = { n: IMM_STATS.n, l: IMM_STATS.l, r: IMM_STATS.r }
-      var labels = { n: studyText('newc'), l: studyText('lrnc'), r: studyText('revc') }
       var any = false
       for (var k in vals) {
         if (!Object.prototype.hasOwnProperty.call(vals, k)) continue
@@ -1261,24 +1320,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
         if (vals[k] === null) chip.hidden = true
         else {
           chip.hidden = false
-          chip.textContent = labels[k] + ' ' + vals[k]
+          chip.textContent = String(vals[k])
           any = true
         }
       }
-      var remEl = top.querySelector('.ImmRemain')
+      var bar = top.querySelector('.ImmProgress')
       if (any) {
         var total = 0
         for (var kk in vals) if (Object.prototype.hasOwnProperty.call(vals, kk) && vals[kk] !== null) total += vals[kk]
         IMM_STATS.rem = total
-        if (remEl) {
-          remEl.hidden = false
-          remEl.textContent = studyText('remain') + ' ' + total
-        }
         immProgress(total)
       } else {
         IMM_STATS.rem = null
-        if (remEl) remEl.hidden = true
-        var bar = top.querySelector('.ImmProgress')
         if (bar) bar.hidden = true
       }
     }
@@ -1331,13 +1384,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
     function immRefreshNext() {
       for (var e = 1; e <= 4; e++) {
         (function (ease) {
-          var called = droidGet('ankiGetNextTime' + ease, function (v) {
-            var btn = document.querySelector('#ImmBottom .ImmRateBtn[data-ease="' + ease + '"]')
-            if (!btn) return
+          droidGet('ankiGetNextTime' + ease, function (v) {
             var text = immFormatNext(v)
-            if (text === null) { btn.hidden = true; return }
-            var next = btn.querySelector('.ImmNext')
-            if (next) next.textContent = text
+            IMM_EASE_OK[ease] = text !== null
+            IMM_NEXT[ease] = text || ''
           })
         })(e)
       }
@@ -1363,11 +1413,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
     }
 
     function immSetLocked(lock) {
-      var bottom = document.getElementById('ImmBottom')
-      if (!bottom) return
-      if (bottom.classList) bottom.classList.toggle('is-locked', !!lock)
-      var btns = bottom.querySelectorAll('button')
-      for (var i = 0; i < btns.length; i++) btns[i].disabled = !!lock
+      var root = document.documentElement
+      if (!root || !root.classList) return
+      if (lock) root.classList.add('ImmLocked')
+      else root.classList.remove('ImmLocked')
     }
 
     function immRunAction(r) {
@@ -1386,62 +1435,192 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       }
       window.setTimeout(function () {
         if (!IMM_LOCKED) return
-        if (!document.getElementById('ImmBottom')) return
+        if (!IMM_ACTIVE) return
         IMM_LOCKED = false
         immSetLocked(false)
       }, 1600)
     }
 
-    function immBuildBottom(isBack) {
-      var bottom = document.createElement('div')
-      bottom.id = 'ImmBottom'
-      bottom.className = 'ImmBar ImmBottom'
-      if (!isBack) {
-        var showBtn = document.createElement('button')
-        showBtn.type = 'button'
-        showBtn.id = 'ImmShowAnswer'
-        showBtn.className = 'ImmShow'
-        var lab = document.createElement('span')
-        lab.textContent = studyText('show')
-        var sub = document.createElement('small')
-        sub.textContent = studyText('showSub')
-        showBtn.appendChild(lab)
-        showBtn.appendChild(sub)
-        showBtn.addEventListener('click', function (e) {
-          e.preventDefault()
-          immRunAction(immActionShow())
-        })
-        bottom.appendChild(showBtn)
-        bottom.classList.add('ImmFrontBar')
-      } else {
-        var rates = document.createElement('div')
-        rates.className = 'ImmRates'
-        var names = [null, studyText('again'), studyText('hard'), studyText('good'), studyText('easy')]
-        for (var e = 1; e <= 4; e++) {
-          (function (ease) {
-            var btn = document.createElement('button')
-            btn.type = 'button'
-            btn.className = 'ImmRateBtn'
-            btn.setAttribute('data-ease', String(ease))
-            var lbl = document.createElement('span')
-            lbl.className = 'ImmRateLabel'
-            lbl.textContent = names[ease]
-            var nxt = document.createElement('span')
-            nxt.className = 'ImmNext'
-            btn.appendChild(lbl)
-            btn.appendChild(nxt)
-            btn.addEventListener('click', function (ev) {
-              ev.preventDefault()
-              if (IMM_LOCKED) return
-              immRunAction(immActionEase(ease))
-            })
-            rates.appendChild(btn)
-          })(e)
-        }
-        bottom.appendChild(rates)
-        bottom.classList.add('ImmBackBar')
+    // 方向 → ease：← 1 忘记 | ↓ 2 困难 | ↑ 3 良好 | → 4 简单
+    function immEaseForDelta(dx, dy) {
+      var ax = dx < 0 ? -dx : dx
+      var ay = dy < 0 ? -dy : dy
+      if (ax < 6 && ay < 6) return 0
+      if (ax >= ay) return dx < 0 ? 1 : 4
+      return dy < 0 ? 3 : 2
+    }
+
+    function immPaintRate() {
+      var ov = document.getElementById('ImmRate')
+      if (!ov) return
+      var pick = ov.querySelector('.ImmPickNext')
+      var pad = document.getElementById('ImmPad')
+      if (!IMM_ARM) {
+        ov.classList.remove('is-arming')
+        ov.classList.remove('is-armed')
+        ov.removeAttribute('data-dir')
+        ov.removeAttribute('data-ease')
+        if (pick) { pick.textContent = ''; pick.style.opacity = '0' }
+        if (pad) pad.classList.remove('is-arming')
+        return
       }
-      return bottom
+      var a = IMM_ARM
+      ov.classList.add('is-arming')
+      if (pad) pad.classList.add('is-arming')
+      if (a.ease && IMM_EASE_OK[a.ease]) {
+        var ok = true
+        ov.setAttribute('data-dir', String(a.ease))
+        ov.setAttribute('data-ease', String(a.ease))
+        if (a.armed) ov.classList.add('is-armed')
+        else ov.classList.remove('is-armed')
+        if (pick) {
+          pick.textContent = IMM_NEXT[a.ease] || ''
+          var o = a.armed ? 1 : a.ratio * 0.7
+          pick.style.opacity = String(Math.round(o * 100) / 100)
+        }
+      } else {
+        ov.removeAttribute('data-dir')
+        ov.removeAttribute('data-ease')
+        ov.classList.remove('is-armed')
+        if (pick) { pick.textContent = ''; pick.style.opacity = '0' }
+      }
+    }
+
+    function immPadStart(id, x, y) {
+      if (IMM_LOCKED || IMM_ARM || IMM_QUICK || IMM_SWALLOW_TAP) return
+      IMM_ARM = { id: id, x0: x, y0: y, dx: 0, dy: 0, ease: 0, ratio: 0, armed: false }
+      immPaintRate()
+    }
+
+    function immPadMove(id, x, y) {
+      var a = IMM_ARM
+      if (!a || a.id !== id) return
+      a.dx = x - a.x0
+      a.dy = y - a.y0
+      var ease = immEaseForDelta(a.dx, a.dy)
+      var ax = a.dx < 0 ? -a.dx : a.dx
+      var ay = a.dy < 0 ? -a.dy : a.dy
+      var mag = ax > ay ? ax : ay
+      if (ease) {
+        a.ease = ease
+        a.ratio = mag / IMM_THRESHOLD
+        if (a.ratio > 1) a.ratio = 1
+        a.armed = mag >= IMM_THRESHOLD
+      } else {
+        a.ease = 0
+        a.ratio = 0
+        a.armed = false
+      }
+      immPaintRate()
+    }
+
+    function immPadEnd(id, commit) {
+      var a = IMM_ARM
+      if (!a || (id !== undefined && a.id !== id)) return
+      IMM_ARM = null
+      var ease = commit && a.armed && a.ease && IMM_EASE_OK[a.ease] ? a.ease : 0
+      immPaintRate()
+      if (ease && !IMM_LOCKED) immRunAction(immActionEase(ease))
+    }
+
+    function immBindPad(pad) {
+      if (window.PointerEvent) {
+        pad.addEventListener('pointerdown', function (e) {
+          if (e.pointerType === 'mouse' && e.button !== undefined && e.button !== 0) return
+          if (IMM_LOCKED) return
+          try { if (pad.setPointerCapture) pad.setPointerCapture(e.pointerId) } catch (err) {}
+          immPadStart(e.pointerId, e.clientX, e.clientY)
+          if (e.cancelable) e.preventDefault()
+        })
+        pad.addEventListener('pointermove', function (e) {
+          if (!IMM_ARM) return
+          immPadMove(e.pointerId, e.clientX, e.clientY)
+          if (e.cancelable) e.preventDefault()
+        })
+        pad.addEventListener('pointerup', function (e) {
+          if (!IMM_ARM) return
+          immPadMove(e.pointerId, e.clientX, e.clientY)
+          immPadEnd(e.pointerId, true)
+          if (e.cancelable) e.preventDefault()
+        })
+        pad.addEventListener('pointercancel', function (e) {
+          immPadEnd(e.pointerId, false)
+        })
+        return
+      }
+      pad.addEventListener('touchstart', function (e) {
+        if (IMM_LOCKED || !e.changedTouches || !e.changedTouches.length) return
+        var t = e.changedTouches[0]
+        immPadStart(t.identifier, t.clientX, t.clientY)
+        if (e.cancelable) e.preventDefault()
+      }, { passive: false })
+      pad.addEventListener('touchmove', function (e) {
+        if (!IMM_ARM || !e.changedTouches) return
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i]
+          if (t.identifier === IMM_ARM.id) { immPadMove(t.identifier, t.clientX, t.clientY); break }
+        }
+        if (e.cancelable) e.preventDefault()
+      }, { passive: false })
+      pad.addEventListener('touchend', function (e) {
+        if (!IMM_ARM || !e.changedTouches) return
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i]
+          if (t.identifier === IMM_ARM.id) {
+            immPadMove(t.identifier, t.clientX, t.clientY)
+            immPadEnd(t.identifier, true)
+            break
+          }
+        }
+      })
+      pad.addEventListener('touchcancel', function (e) {
+        if (!IMM_ARM || !e.changedTouches) return
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i]
+          if (t.identifier === IMM_ARM.id) { immPadEnd(t.identifier, false); break }
+        }
+      })
+      pad.addEventListener('contextmenu', function (e) { if (e.cancelable) e.preventDefault() })
+    }
+
+    function immBuildHint() {
+      var h = document.createElement('div')
+      h.id = 'ImmHint'
+      h.className = 'ImmHint'
+      h.setAttribute('aria-hidden', 'true')
+      return h
+    }
+
+    function immBuildBackUi() {
+      var ov = document.createElement('div')
+      ov.id = 'ImmRate'
+      ov.className = 'ImmRate'
+      ov.setAttribute('aria-hidden', 'true')
+      var edges = ['ImmEdgeLeft', 'ImmEdgeRight', 'ImmEdgeUp', 'ImmEdgeDown']
+      for (var i = 0; i < edges.length; i++) {
+        var ed = document.createElement('div')
+        ed.className = 'ImmEdge ' + edges[i]
+        ov.appendChild(ed)
+      }
+      var pick = document.createElement('div')
+      pick.className = 'ImmPick'
+      var nx = document.createElement('span')
+      nx.className = 'ImmPickNext'
+      pick.appendChild(nx)
+      ov.appendChild(pick)
+
+      var pad = document.createElement('div')
+      pad.id = 'ImmPad'
+      pad.className = 'ImmPad'
+      pad.setAttribute('role', 'group')
+      pad.setAttribute('aria-label', studyText('padAria'))
+      var grip = document.createElement('div')
+      grip.className = 'ImmGrip'
+      grip.setAttribute('aria-hidden', 'true')
+      for (var j = 0; j < 4; j++) grip.appendChild(document.createElement('i'))
+      pad.appendChild(grip)
+      immBindPad(pad)
+      return { ov: ov, pad: pad }
     }
 
     function initImmersion() {
@@ -1458,38 +1637,433 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       }
       if (!document.body) return
       IMM_BUILT = true
+      IMM_ACTIVE = true
       var isBack = !!document.getElementById('BackSide')
-      if (document.documentElement && document.documentElement.classList) document.documentElement.classList.add('ImmActive')
-      var top = immBuildTop()
-      var bottom = immBuildBottom(isBack)
-      document.body.appendChild(top)
-      document.body.appendChild(bottom)
-      if (isBack) immRefreshNext()
+      IMM_BACK = isBack
+      var root = document.documentElement
+      if (root && root.classList) {
+        root.classList.add('ImmActive')
+        root.classList.add(isBack ? 'ImmBack' : 'ImmFront')
+      }
+      document.body.appendChild(immBuildTop())
+      if (isBack) {
+        var ui = immBuildBackUi()
+        document.body.appendChild(ui.ov)
+        document.body.appendChild(ui.pad)
+        immRefreshNext()
+      } else {
+        document.body.appendChild(immBuildHint())
+      }
+      document.body.appendChild(immBuildQuick())
+      bindQuickEvents()
       immRefreshStats()
+    }
+
+    function immIsInteractive(target) {
+      var el = target
+      while (el && el !== document.body && el !== document.documentElement) {
+        var tag = (el.tagName || '').toLowerCase()
+        if (tag === 'a' || tag === 'button' || tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'audio' || tag === 'video') return true
+        if (el.classList.contains && (el.classList.contains('MaskHint') || el.classList.contains('VocabAudio') || el.classList.contains('replay-button') || el.classList.contains('ImmBar') || el.classList.contains('ImmPad') || el.classList.contains('ImmToast') || el.classList.contains('ImmHint') || el.classList.contains('ImmQuick'))) return true
+        if (el.getAttribute && el.getAttribute('role') === 'button' && !(el.classList && el.classList.contains('VocabFurigana'))) return true
+        el = el.parentNode
+      }
+      return false
+    }
+
+    function findExplainHead(target) {
+      var el = target
+      while (el && el !== document.body) {
+        if (el.classList && el.classList.contains('AnswerHead') && el.classList.contains('has-explain')) return el
+        el = el.parentNode
+      }
+      return null
+    }
+
+    // ---------- 快捷操作：长按底部呼出 撤销 / 搁置 / 取消搁置 ----------
+    function immHasFn(name) {
+      try {
+        if (typeof window[name] === 'function') return true
+        if (IMM_API && typeof IMM_API[name] === 'function') return true
+        if (typeof AnkiDroidJS !== 'undefined' && AnkiDroidJS && typeof AnkiDroidJS[name] === 'function') return true
+        if (window.AnkiDroidJS && (typeof AnkiDroidJS === 'undefined' || window.AnkiDroidJS !== AnkiDroidJS) && typeof window.AnkiDroidJS[name] === 'function') return true
+      } catch (e) {}
+      return false
+    }
+
+    function immHasDesktopBridge() {
+      return typeof window.pycmd === 'function' && !isAnkiDroidCard()
+    }
+
+    function immQuickAvail(act) {
+      if (!studyCfg().quick) return false
+      if (act === 'bury') return immHasFn('ankiBuryCard') || immHasFn('buryCard') || immHasDesktopBridge()
+      if (act === 'unbury' || act === 'undo') return immHasDesktopBridge()
+      return false
+    }
+
+    function immQuickLabels(act) {
+      if (act === 'undo') return [studyText('quickUndo'), studyText('quickDoneUndo')]
+      if (act === 'bury') return [studyText('quickBury'), studyText('quickDoneBury')]
+      if (act === 'unbury') return [studyText('quickUnbury'), studyText('quickDoneUnbury')]
+      return ['', '']
+    }
+
+    function immPycmd(cmd) {
+      if (typeof window.pycmd !== 'function') return false
+      try { window.pycmd(cmd); return true } catch (e) { return false }
+    }
+
+    function immBuildQuick() {
+      var el = document.createElement('div')
+      el.id = 'ImmQuick'
+      el.className = 'ImmQuick'
+      el.setAttribute('role', 'menu')
+      el.setAttribute('aria-hidden', 'true')
+      var row = document.createElement('div')
+      row.className = 'ImmQRow'
+      var spec = [
+        ['undo', 'ImmQUndo'],
+        ['bury', 'ImmQBury'],
+        ['unbury', 'ImmQUnbury'],
+      ]
+      for (var i = 0; i < spec.length; i++) {
+        var act = spec[i][0]
+        if (!immQuickAvail(act)) continue
+        var b = document.createElement('button')
+        b.type = 'button'
+        b.className = 'ImmQItem ' + spec[i][1]
+        b.setAttribute('data-act', act)
+        b.setAttribute('role', 'menuitem')
+        b.textContent = immQuickLabels(act)[0]
+        row.appendChild(b)
+      }
+      el.appendChild(row)
+      return el
+    }
+
+    function immQuickHit(target) {
+      var el = target
+      while (el && el !== document) {
+        if (el.classList && el.classList.contains('ImmQItem')) return el.getAttribute('data-act') || ''
+        el = el.parentNode
+      }
+      return ''
+    }
+
+    function immQuickSetHot(it) {
+      if (IMM_QUICK_HOT === it) return
+      if (IMM_QUICK_HOT && IMM_QUICK_HOT.classList) IMM_QUICK_HOT.classList.remove('is-hot')
+      IMM_QUICK_HOT = it || null
+      if (IMM_QUICK_HOT && IMM_QUICK_HOT.classList) IMM_QUICK_HOT.classList.add('is-hot')
+    }
+
+    function immQuickPoke(ms) {
+      if (IMM_QUICK_TIMER) { window.clearTimeout(IMM_QUICK_TIMER); IMM_QUICK_TIMER = null }
+      if (!IMM_QUICK) return
+      IMM_QUICK_TIMER = window.setTimeout(function () {
+        IMM_QUICK_TIMER = null
+        if (IMM_HOLD && IMM_HOLD.fired) return
+        immQuickClose()
+      }, ms || 3200)
+    }
+
+    function immQuickOpen() {
+      if (!IMM_ACTIVE || IMM_LOCKED) return false
+      var el = document.getElementById('ImmQuick')
+      if (!el || !el.querySelector('.ImmQItem')) return false
+      if (IMM_QUICK) return true
+      IMM_QUICK = true
+      immQuickSetHot(null)
+      el.classList.add('open')
+      el.setAttribute('aria-hidden', 'false')
+      return true
+    }
+
+    function immQuickClose() {
+      if (IMM_QUICK_TIMER) { window.clearTimeout(IMM_QUICK_TIMER); IMM_QUICK_TIMER = null }
+      if (!IMM_QUICK) return
+      IMM_QUICK = false
+      immQuickSetHot(null)
+      var el = document.getElementById('ImmQuick')
+      if (el) {
+        el.classList.remove('open')
+        el.setAttribute('aria-hidden', 'true')
+      }
+    }
+
+    function immQuickAt(x, y) {
+      var el = document.getElementById('ImmQuick')
+      if (!el || !IMM_QUICK) return null
+      var items = el.querySelectorAll('.ImmQItem')
+      for (var i = 0; i < items.length; i++) {
+        var r = items[i].getBoundingClientRect()
+        if (x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 10 && y <= r.bottom + 10) return items[i]
+      }
+      return null
+    }
+
+    function immQuickRun(act) {
+      if (IMM_QUICK_BUSY) return
+      if (!studyCfg().quick) return
+      var r = null
+      if (act === 'bury') {
+        r = droidTry(['ankiBuryCard', 'buryCard'])
+        if (!r.ok && immHasDesktopBridge() && immPycmd('eggrolls:bury')) r = { ok: true }
+      } else if (act === 'unbury') {
+        if (immHasDesktopBridge() && immPycmd('eggrolls:unbury')) r = { ok: true }
+      } else if (act === 'undo') {
+        if (immHasDesktopBridge() && immPycmd('eggrolls:undo')) r = { ok: true }
+      } else {
+        return
+      }
+      if (!r || !r.ok) {
+        immToast(studyText('apiMissing'))
+        return
+      }
+      IMM_QUICK_BUSY = true
+      immToast(immQuickLabels(act)[1])
+      if (r.val && typeof r.val.then === 'function') {
+        r.val.then(function (x) {
+          if (x === false || (x && typeof x === 'object' && x.success === false)) {
+            IMM_QUICK_BUSY = false
+            immToast(studyText('apiMissing'))
+          }
+        }, function () {
+          IMM_QUICK_BUSY = false
+          immToast(studyText('apiMissing'))
+        })
+      }
+    }
+
+    function immSwallowTap() {
+      IMM_SWALLOW_TAP = true
+      if (IMM_SWALLOW_TIMER) window.clearTimeout(IMM_SWALLOW_TIMER)
+      IMM_SWALLOW_TIMER = window.setTimeout(function () {
+        IMM_SWALLOW_TIMER = null
+        IMM_SWALLOW_TAP = false
+      }, 420)
+    }
+
+    function immHoldCancel() {
+      if (IMM_HOLD) {
+        if (IMM_HOLD.timer) window.clearTimeout(IMM_HOLD.timer)
+        IMM_HOLD = null
+      }
+    }
+
+    function immHoldArm(id, x, y) {
+      immHoldCancel()
+      IMM_HOLD = {
+        id: id,
+        x: x,
+        y: y,
+        fired: false,
+        timer: window.setTimeout(immHoldFire, IMM_HOLD_MS),
+      }
+    }
+
+    function immHoldFire() {
+      var h = IMM_HOLD
+      if (!h || h.fired) return
+      h.timer = null
+      if (!IMM_ACTIVE || IMM_LOCKED) {
+        immHoldCancel()
+        return
+      }
+      h.fired = true
+      immPadEnd(h.id, false)
+      if (!immQuickOpen()) immHoldCancel()
+    }
+
+    function immHoldZoneOk(target, x, y) {
+      if (!IMM_ACTIVE || IMM_LOCKED) return false
+      if (IMM_BACK) {
+        var pad = document.getElementById('ImmPad')
+        if (!pad) return false
+        if (!(target === pad || (pad.contains && pad.contains(target)))) return false
+      } else {
+        var vh = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0
+        if (!vh || vh - y > 116) return false
+        if (immIsInteractive(target) || findMaskHint(target)) return false
+      }
+      return true
+    }
+
+    function bindQuickEvents() {
+      if (bindQuickEvents._done) return
+      bindQuickEvents._done = true
+      function onDown(id, x, y, target, button, pointerType) {
+        if (!IMM_ACTIVE || IMM_LOCKED) return
+        if (pointerType === 'mouse' && button !== undefined && button !== 0) return
+        if (IMM_HOLD) return
+        if (IMM_QUICK) {
+          if (immQuickHit(target)) return
+          immQuickClose()
+          immSwallowTap()
+          return
+        }
+        if (!immHoldZoneOk(target, x, y)) return
+        immHoldArm(id, x, y)
+      }
+      function onMove(id, x, y, cancelable, preventDefault) {
+        var h = IMM_HOLD
+        if (!h || h.id !== id) return
+        if (h.fired) {
+          if (IMM_QUICK) {
+            immQuickSetHot(immQuickAt(x, y))
+            if (cancelable && preventDefault) preventDefault()
+          }
+          return
+        }
+        var dx = x - h.x
+        var dy = y - h.y
+        if (dx * dx + dy * dy > IMM_HOLD_SLOP * IMM_HOLD_SLOP) immHoldCancel()
+      }
+      function onUp(id, x, y) {
+        var h = IMM_HOLD
+        if (!h || h.id !== id) {
+          immQuickSetHot(null)
+          return
+        }
+        if (!h.fired) {
+          immHoldCancel()
+          return
+        }
+        immHoldCancel()
+        immSwallowTap()
+        var it = immQuickAt(x, y)
+        if (it) {
+          var act = it.getAttribute('data-act') || ''
+          immQuickSetHot(null)
+          immQuickClose()
+          if (act) immQuickRun(act)
+        } else {
+          immQuickSetHot(null)
+          immQuickPoke(3200)
+        }
+      }
+      function onCancel(id) {
+        var h = IMM_HOLD
+        if (!h || h.id !== id) return
+        var fired = h.fired
+        immHoldCancel()
+        immQuickSetHot(null)
+        if (fired) immQuickPoke(3200)
+      }
+      if (window.PointerEvent) {
+        document.addEventListener('pointerdown', function (e) {
+          onDown(e.pointerId, e.clientX, e.clientY, e.target, e.button, e.pointerType)
+        }, true)
+        document.addEventListener('pointermove', function (e) {
+          onMove(e.pointerId, e.clientX, e.clientY, e.cancelable, function () { e.preventDefault() })
+        }, true)
+        document.addEventListener('pointerup', function (e) {
+          onUp(e.pointerId, e.clientX, e.clientY)
+        }, true)
+        document.addEventListener('pointercancel', function (e) {
+          onCancel(e.pointerId)
+        }, true)
+      } else {
+        document.addEventListener('touchstart', function (e) {
+          if (!e.changedTouches || !e.changedTouches.length) return
+          var t = e.changedTouches[0]
+          onDown(t.identifier, t.clientX, t.clientY, e.target, 0, 'touch')
+        }, true)
+        document.addEventListener('touchmove', function (e) {
+          if (!e.changedTouches) return
+          for (var i = 0; i < e.changedTouches.length; i++) {
+            var t = e.changedTouches[i]
+            onMove(t.identifier, t.clientX, t.clientY, e.cancelable, function () { e.preventDefault() })
+          }
+        }, { capture: true, passive: false })
+        document.addEventListener('touchend', function (e) {
+          if (!e.changedTouches) return
+          for (var i = 0; i < e.changedTouches.length; i++) {
+            var t = e.changedTouches[i]
+            onUp(t.identifier, t.clientX, t.clientY)
+          }
+        }, true)
+        document.addEventListener('touchcancel', function (e) {
+          if (!e.changedTouches) return
+          for (var i = 0; i < e.changedTouches.length; i++) {
+            var t = e.changedTouches[i]
+            onCancel(t.identifier)
+          }
+        }, true)
+      }
+      document.addEventListener('contextmenu', function (e) {
+        if (!immHoldZoneOk(e.target, e.clientX, e.clientY)) return
+        if (e.cancelable) e.preventDefault()
+        immHoldCancel()
+        immPadEnd(undefined, false)
+        if (immQuickOpen()) immQuickPoke(3200)
+      }, true)
     }
 
     function bindStudyEvents() {
       if (bindStudyEvents._done) return
       bindStudyEvents._done = true
       document.addEventListener('click', function (e) {
+        var qa = immQuickHit(e.target)
+        if (qa) {
+          IMM_SWALLOW_TAP = false
+          if (IMM_SWALLOW_TIMER) { window.clearTimeout(IMM_SWALLOW_TIMER); IMM_SWALLOW_TIMER = null }
+          e.preventDefault()
+          immQuickClose()
+          immQuickRun(qa)
+          return
+        }
+        if (IMM_SWALLOW_TAP) {
+          IMM_SWALLOW_TAP = false
+          if (IMM_SWALLOW_TIMER) { window.clearTimeout(IMM_SWALLOW_TIMER); IMM_SWALLOW_TIMER = null }
+          if (e.cancelable) e.preventDefault()
+          return
+        }
+        if (IMM_QUICK) {
+          e.preventDefault()
+          immQuickClose()
+          return
+        }
         var el = findMaskHint(e.target)
         if (el) {
           e.preventDefault()
           stepHint(el)
+          return
+        }
+        var head = findExplainHead(e.target)
+        if (head && !immIsInteractive(e.target)) {
+          e.preventDefault()
+          toggleSwapExplain()
+          return
+        }
+        if (IMM_ACTIVE && !IMM_BACK && !IMM_LOCKED) {
+          if (immIsInteractive(e.target)) return
+          e.preventDefault()
+          immRunAction(immActionShow())
         }
       })
       document.addEventListener('keydown', function (e) {
         var k = e.key
-        if (k === 'Enter' || k === ' ' || e.keyCode === 13 || e.keyCode === 32) {
-          var el = findMaskHint(e.target)
-          if (el) {
-            e.preventDefault()
-            stepHint(el)
-          }
+        if (IMM_QUICK && (k === 'Escape' || k === 'Esc' || e.keyCode === 27)) {
+          e.preventDefault()
+          immQuickClose()
+          return
+        }
+        if (!(k === 'Enter' || k === ' ' || e.keyCode === 13 || e.keyCode === 32)) return
+        var el = findMaskHint(e.target)
+        if (el) {
+          e.preventDefault()
+          stepHint(el)
+          return
+        }
+        var head = findExplainHead(e.target)
+        if (head && !immIsInteractive(e.target)) {
+          e.preventDefault()
+          toggleSwapExplain()
         }
       })
     }
-
 
     function katakanaOnly() {
       return !HAS_KANJI.test(kanji) && HAS_KATAKANA.test(kanji)

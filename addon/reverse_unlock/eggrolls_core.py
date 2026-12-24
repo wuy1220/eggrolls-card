@@ -2,7 +2,7 @@
 """eggrolls 卡面插件核心（纯函数，不依赖 aqt，便于离线自测）.
 
 职责:
-  - 检测模板/样式是否缺少 v11 标记（同步自愈判断）
+  - 检测模板/样式是否缺少 v13 标记（同步自愈判断）
   - 解析 / 生成 / 写回 CONFIG().settings 里的 swap 与 study 配置块
   - 把用户设置迁移到仓库模板上（修复旧版模板时保留自定义设置）
 """
@@ -13,7 +13,7 @@ import time
 
 NT_ID = 1756866447451
 SWAP_TAG = "$swap_demo"
-VERSION_MARK = "<!-- swap-demo-v11 -->"
+VERSION_MARK = "<!-- swap-demo-v13 -->"
 
 FORMS = [
     "ます形", "て形", "た形", "ない形", "ば形", "可能形", "受身形",
@@ -27,9 +27,15 @@ Q_MARKERS = (
     "initImmersion",
     "maskSentenceText",
     "renderSwapExplain",
+    "ImmPad",
+    "ImmPickNext",
+    "setSwapExplain",
+    "ImmQuick",
+    "immQuickRun",
+    "immHoldFire",
 )
 A_MARKERS = ("SwapHeadSource",)
-CSS_MARKERS = ("/* swap-demo-v1 */", "/* eggrolls-study-v11 */")
+CSS_MARKERS = ("/* swap-demo-v1 */", "/* eggrolls-study-v13 */")
 
 IMM_DEFAULT = "android"
 
@@ -47,6 +53,7 @@ def default_config():
             "explain": True,
             "hint": True,
             "adaptive": True,
+            "quick": True,
         },
     }
 
@@ -153,7 +160,7 @@ def parse_config(qfmt: str):
         m = re.search(r"\bimmersive\s*:\s*['\"]([a-z]+)['\"]", txt)
         if m and m.group(1) in IMM_MODES:
             cfg["study"]["immersive"] = m.group(1)
-        for key in ("explain", "hint", "adaptive"):
+        for key in ("explain", "hint", "adaptive", "quick"):
             m = re.search(r"\b" + key + r"\s*:\s*(true|false)", txt)
             if m:
                 cfg["study"][key] = m.group(1) == "true"
@@ -194,11 +201,13 @@ def render_study_block(study, base: str = "      ") -> str:
         base + "study: {               // 学习增强（AnkiDroid 优先）",
         i1 + "immersive: '%s', // 沉浸学习页: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端" % imm,
         _pad(i1 + "explain: %s," % _js_bool(study.get("explain", True)), 29)
-        + "// 背面显示变形解析（原形 → 变形 + 词类/活用型）",
+        + "// 背面点词头展开变形解析（行内文字，默认收起）",
         _pad(i1 + "hint: %s," % _js_bool(study.get("hint", True)), 29)
         + "// 变形题面的 ■ 遮罩可点击逐字提示",
         _pad(i1 + "adaptive: %s," % _js_bool(study.get("adaptive", True)), 29)
         + "// 自适应抽形：偏向未练/少练的变形，减少连续重复",
+        _pad(i1 + "quick: %s," % _js_bool(study.get("quick", True)), 29)
+        + "// 长按底部呼出快捷操作：撤销 / 搁置 / 取消搁置",
         base + "},",
     ]
     return "\n".join(lines)

@@ -1,6 +1,6 @@
 # eggrolls 卡面
 
-`eggrolls-JLPT10k-v3` Anki 笔记类型的卡面重设计：**和纸书页主题**，在日→中词汇卡上加入**随机对调模式**（随机显示假名 / 活用变形题面，从假名倒推原词），并提供开关、频率、变形范围的完整配置；v11 新增 **AnkiDroid 沉浸学习页**、**背面变形解析**、**遮罩逐字提示**与**自适应抽形**，桌面插件也同步升级为「标签补打 + 模板自愈 + 内置设置面板」。
+`eggrolls-JLPT10k-v3` Anki 笔记类型的卡面重设计：**和纸书页主题**，在日→中词汇卡上加入**随机对调模式**（随机显示假名 / 活用变形题面，从假名倒推原词），并提供开关、频率、变形范围的完整配置；v12 为**极简沉浸学习页**（无文字标签顶栏 + 方向手势评分，取消底部四按钮排）、**默认收起的行内变形解析**（点词头展开，非卡片）、**遮罩逐字提示**与**自适应抽形**，桌面插件同步提供「标签补打 + 模板自愈 + 内置设置面板」。v13 为沉浸学习页加入**快捷操作**：长按底部呼出「撤销 / 搁置 / 取消搁置」胶囊菜单（Android 仅搁置，桌面端三项）。
 
 > 基于 [`5mdld/anki-jlpt-decks`](https://github.com/5mdld/anki-jlpt-decks) 的 `eggrolls-JLPT10k-v3` 模板重设计。本仓库只包含卡面模板、样式、配套插件与预览，**不包含**词典数据、音频和字体文件。
 
@@ -13,10 +13,14 @@
 | ![对调正面](preview/swap-front.png) | ![对调背面](preview/swap-back.png) |
 | **对调 · 夜间主题** | **片假名词对调背面** |
 | ![对调夜间](preview/swap-front-dark.png) | ![片假名对调背面](preview/katakana-swap-back.png) |
-| **AnkiDroid 沉浸学习页 · 正面** | **AnkiDroid 沉浸学习页 · 背面** |
+| **AnkiDroid 沉浸学习页 · 正面** | **沉浸背面（点词头展开解析）** |
 | ![沉浸正面](preview/android-front.png) | ![沉浸背面](preview/android-back.png) |
+| **手势评分（上滑 = 良好 · 底色 + 间隔）** | **遮罩逐字提示** |
+| ![手势评分](preview/android-rate.png) | ![遮罩逐字提示](preview/android-hint.png) |
+| **快捷操作 · 长按底部拖到「搁置」（AnkiDroid）** | **快捷操作 · 桌面端右键呼出三项** |
+| ![快捷操作 AnkiDroid](preview/android-quick.png) | ![快捷操作桌面](preview/quick-menu.png) |
 
-> 截图由本仓库当前模板 + 真实牌组数据渲染（430px 手机宽度，@2x）；AnkiDroid 截图注入了 `AnkiDroidJS` 桥接桩以还原顶栏计数、进度条与评分按钮。包含背面词性 / ［例］标签与译文箭头。
+> 截图由本仓库当前模板 + 真实牌组数据渲染（430px 手机宽度，@2x）；AnkiDroid 截图注入了 `AnkiDroidJS` 桥接桩以还原顶栏计数、进度线、下次间隔与手势评分状态。桌面版 `swap-back.png` 为解析收起状态（词头淡色下划线）。两张快捷操作截图分别为 AnkiDroid 长按底部后拖到「搁置」胶囊（高亮）、桌面端底部右键呼出「撤销 / 搁置 / 取消搁置」三项。
 
 ## 特性
 
@@ -31,14 +35,17 @@
     - **词典形题面**（`かかる` 等）：目标词同步替换为假名并保留橙红高亮；`来た → きた` 等按上下文转换，不改动 `来週` 等其它词。
     - **变形题面**（`かかって` 等）：整个目标词遮成 `■`（含送假名；相关词里的目标汉字也遮罩），不显示原型假名或汉字，避免泄题；背面才显示完整汉字与振假名。
   - 正面顶部显示「**对调**」标记；背面恢复正确词形作为答案（汉字 + 振假名 / 片假名）+ 声调；**片假名卡同时显示源语言词汇**（如 `ギター` → `guitar`，无源语言词时不显示）；释义、例句与音频不变。
-- **AnkiDroid 沉浸学习页**（v11）：
-  - 自绘顶部信息栏：牌组名、新学 / 学习中 / 待复习计数、当日剩余数与进度条；底部固定操作栏：正面「显示答案」，背面四个评分按钮（忘记 / 困难 / 良好 / 简单）+ 各按钮对应的下次间隔。
-  - 通过 `AnkiDroidJS` 调用 `showAnswer` / `buttonAnswerEase1..4` 与 `ankiGetDeckName` / `ankiGetNewCardCount` / `ankiGetLrnCardCount` / `ankiGetRevCardCount` / `ankiGetNextTime1..4`（同步返回值与 Promise 均兼容）；下次间隔为空的评分按钮自动隐藏；点击后短暂锁定 1.6 秒防连点。
-  - 需在 AnkiDroid 设置里开启**全屏（隐藏系统栏和回答按钮）**，模板才能接管系统栏与底部按钮；默认只在 AnkiDroid 生效（`immersive: 'android'`），桌面端保持原样；设为 `'all'` 时桌面端也显示自绘栏（通过 `pycmd('ans' / 'easeN')` 触发评分）。
-- **背面变形解析**（v11）：对调为变形题面时，背面在词头下方显示一行解析卡片：`原形 → 变形`、活用型（如 `五段活用`）、詞尾规则（如 `語尾「る」→「ら」`）；普通卡与词典形对调不显示。
+- **AnkiDroid 极简沉浸学习页**（v12）：
+  - 顶栏只保留牌组名、三枚用底色区分的计数（蓝 = 新 / 橙 = 学习中 / 绿 = 待复习，仅数字、无文字标签）与一条当日进度线；不再显示「新 / 学 / 复 / 余」文字与卡片自带顶栏（等级 / 反馈）。
+  - 正面整页轻点非交互区域即显示答案，底部只留一个上指尖角；点击遮罩 ■、音频、查词或顶栏不会误触翻面。
+  - 背面用**方向手势评分**取代底部四按钮排：在屏幕底部 150px 触控区按住拖动——**上滑 = 良好、右滑 = 简单、左滑 = 忘记、下滑 = 困难**；拖动时对应方向边缘渐亮对应色（绿 / 蓝 / 红 / 橙），越过 44px 阈值后屏幕中央显示下次间隔，松手提交；未达阈值、回拖、取消、客户端不可用的评分（如无「困难」）均不提交；提交后锁定 1.6 秒防连点。
+  - 底部只有一条四色细条（红 / 橙 / 绿 / 蓝）提示四个评分方向，无图标无文案；通过 `AnkiDroidJS` 调用 `showAnswer` / `buttonAnswerEase1..4` 与 `ankiGetDeckName` / `ankiGetNewCardCount` / `ankiGetLrnCardCount` / `ankiGetRevCardCount` / `ankiGetNextTime1..4`（同步返回值与 Promise 均兼容）。
+  - 需在 AnkiDroid 设置里开启**全屏（隐藏系统栏和回答按钮）**；默认只在 AnkiDroid 生效（`immersive: 'android'`），桌面端保持原样；设为 `'all'` 时桌面端也可用鼠标拖动评分（`pycmd('ans' / 'easeN')`）。
+  - **快捷操作**（v13，`study.quick`）：在屏幕底部按住约 0.4 秒（桌面端还可在底部区域直接右键）呼出胶囊菜单 **撤销 / 搁置 / 取消搁置**，不增加任何常驻按钮。呼出后可继续按住拖到胶囊上（高亮）松手直接执行，或松手后点选；点外部 / 按 Esc 取消且不误触翻面，3.2 秒无操作自动收起。AnkiDroid 的 JS 接口只有 `ankiBuryCard`（无取消搁置 / 撤销），所以手机端只显示「搁置」；桌面端三项齐全，由插件接收 `pycmd('eggrolls:undo' | 'eggrolls:bury' | 'eggrolls:unbury')` 调用官方撤销 / 搁置 / 取消搁置整副牌组。
+- **背面变形解析（默认收起）**（v12）：对调为变形题面时，背面词头带淡色下划线提示可点；点词头展开一行行内文字：`变形种类 · 原形 → 变形 · 活用型 · 語尾规则`（如 `受身形 · 掛かる → かかられる · 五段活用 · 語尾「る」→「ら」+れる`），再点收起；不是常驻卡片，无背景 / 边框 / 圆角，初始不占版面；普通卡与词典形对调不显示。
 - **遮罩逐字提示**（v11）：变形题面的 `■` 遮罩可点击（或聚焦后按 Enter / 空格）逐字揭示目标词原文，不点击不泄题；点满后再点重置。
 - **自适应抽形**（v11）：按每张卡的抽形历史加权，偏向未练 / 少练的变形，并降低上一次抽到的变形与刚出现过的变形的权重；关闭后退回均匀随机。
-- **对调可配置**：总开关、出现频率（0–100%）、词典形回退开关、**13 种变形题面逐项开关**；学习增强的 4 项也都在同一处 `CONFIG().settings.study` 中配置。
+- **对调可配置**：总开关、出现频率（0–100%）、词典形回退开关、**13 种变形题面逐项开关**；学习增强的 5 项（沉浸范围 + 解析 / 提示 / 抽形 / 快捷操作）也都在同一处 `CONFIG().settings.study` 中配置。
 - **AnkiDroid 兼容**：模板只使用 HTML + ES5 JS，不依赖桌面端插件；随机对调、沉浸学习页与学习增强在手机端同样工作。
 
 ## 配置（对调 + 学习增强）
@@ -68,15 +75,16 @@
       },
       study: {               // 学习增强（AnkiDroid 优先）
         immersive: 'android', // 沉浸学习页: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端
-        explain: true,       // 背面显示变形解析（原形 → 变形 + 词类/活用型）
+        explain: true,       // 背面点词头展开变形解析（行内文字，默认收起）
         hint: true,          // 变形题面的 ■ 遮罩可点击逐字提示
         adaptive: true,      // 自适应抽形：偏向未练/少练的变形，减少连续重复
+        quick: true,         // 长按底部呼出快捷操作：撤销 / 搁置 / 取消搁置
       },
 ```
 
 ### 可视化设置面板
 
-浏览器直接打开 [`tools/settings.html`](tools/settings.html)（离线、无需联网）：开关对调模式、拖动频率滑杆、逐项勾选变形，并配置学习增强 4 项；右侧实时生成 `swap` + `study` 两段配置片段，点「复制配置」后替换正面模板里的对应两段即可。
+浏览器直接打开 [`tools/settings.html`](tools/settings.html)（离线、无需联网）：开关对调模式、拖动频率滑杆、逐项勾选变形，并配置学习增强 5 项；右侧实时生成 `swap` + `study` 两段配置片段，点「复制配置」后替换正面模板里的对应两段即可。
 
 ![对调设置面板](preview/settings-panel.png)
 
@@ -91,9 +99,10 @@
 | `swap.dictionary` | `true` / `false` | `true` | 没有可用变形时（名词等）改显示词典形假名（`気分 → きぶん`、`ギター → ぎたー`）；`false` 时这类词跳过对调 |
 | `swap.forms` | `{ 标签: bool }` | 全部 `true` | 每种变形题面单独开关；设为 `false` 后抽取时排除该变形。**省略的键视为开启** |
 | `study.immersive` | `'android'` / `'all'` / `'off'` | `'android'` | 沉浸学习页范围：仅 AnkiDroid / 所有端 / 关闭 |
-| `study.explain` | `true` / `false` | `true` | 变形对调的背面显示变形解析行 |
+| `study.explain` | `true` / `false` | `true` | 变形对调的背面可点词头展开 / 收起解析行（行内文字，默认收起）；`false` 时不显示也不能点 |
 | `study.hint` | `true` / `false` | `true` | 变形题面的 `■` 遮罩可点击逐字提示；`false` 时遮罩为不可点击的纯文本 |
 | `study.adaptive` | `true` / `false` | `true` | 自适应抽形；`false` 时按已启用变形均匀随机 |
+| `study.quick` | `true` / `false` | `true` | 沉浸页快捷操作：长按底部（桌面端亦可在底部右键）呼出「撤销 / 搁置 / 取消搁置」；`false` 时完全不响应长按 / 右键 |
 
 ### 变形标签
 
@@ -123,7 +132,8 @@
 - `dictionary: false` 且 `forms` 全为 `false`：不会再有卡片对调，等价于关闭对调但保留标签。
 - **渐进提示**：变形题面遮罩由 `■` 组成，逐字揭示原文（中文 / 假名按字计，空格自动保留）；揭示状态只存在于当前页面，翻面或切卡后重置。`hint: false` 时不生成可点击元素。
 - **自适应抽形**：历史记录保存在浏览器本地存储 `eggrollsFormHist|<NoteID>`（每张卡独立，不随 Anki 同步）；开启后对未见过的变形加权、降低已练多次的变形权重，并大幅降低上一次抽中的变形权重，避免连续重复。`adaptive: false` 时不读写该历史。
-- **沉浸学习页**：使用 `AnkiDroidJS.init({version:'0.0.1', developer:'eggrolls-card'})` 初始化；顶栏计数来自 `ankiGetDeckName` / `ankiGetNewCardCount` / `ankiGetLrnCardCount` / `ankiGetRevCardCount`，进度条按当天首次见到的剩余数记录在本地存储 `eggrollsImmProg|<牌组>|<日期>` 中；若客户端未提供对应 API 或返回空字符串（例如 `困难` 的间距），相应按钮 / 数字会自动隐藏，不会显示空按钮。系统状态栏本身由 AnkiDroid 的「全屏」设置隐藏，模板只负责自绘顶栏与底部操作栏。
+- **沉浸学习页**：优先检测新版 `AnkiDroidJS.init({version:'0.0.3', developer:'eggrolls-card'})` 返回的实例（方法在原型链上），否则回退旧版 `AnkiDroidJS.init(JSON.stringify({version:'0.0.1', developer:'eggrolls-card'}))`；顶栏只显示牌组名、三枚底色计数与进度线（进度按当天首次见到的剩余数记录在 `eggrollsImmProg|<牌组>|<日期>`）；手势评分阈值 44px：← 忘记 / ↓ 困难 / ↑ 良好 / → 简单，客户端返回空间隔的评分（如无「困难」）拖动时不亮不提交；下次间隔来自 `ankiGetNextTime1..4`，仅在手势拖动时显示、不常驻；提交后 1.6 秒内忽略再次手势。系统状态栏由 AnkiDroid 的「全屏」设置隐藏，模板负责自绘顶栏与手势层。
+- **快捷操作**：长按计时 0.42 秒，手指移动超过 10px 取消；正面在窗口底部 116px 内、背面在底部 150px 触控区内生效（避让按钮 / 音频 / 遮罩等交互元素）。可用项按能力探测：`ankiBuryCard` / `buryCard` 或桌面 `pycmd` 才有「搁置」，仅桌面 `pycmd` 才有「撤销」「取消搁置」；执行后 0.42 秒内吞掉残余点击。桌面端 `pycmd('eggrolls:undo' | 'eggrolls:bury' | 'eggrolls:unbury')` 由插件 `reverse_unlock` 处理（`mw.undo()` / `reviewer.bury_current_card()` / 取消当前牌组搁置），返回 `(handled, ok)`，`ok` 为 `False` 时模板弹提示不误操作。
 - 设置只改模板即可生效；桌面端保存模板后同步一次，AnkiDroid 自动跟随。插件 `reverse_unlock` 负责补 `$swap_demo` 标签、旧模板同步自愈，并提供菜单里的设置对话框。
 
 ## 目录结构
@@ -135,10 +145,10 @@ templates/
   zh-jp/front.html   # 中→日 正面
   zh-jp/back.html    # 中→日 背面
 styles/
-  card.css           # 笔记类型样式（含对调标记、变形解析、沉浸学习页样式）
+  card.css           # 笔记类型样式（含对调标记、行内变形解析、v13 沉浸/手势/快捷操作样式）
 addon/
   reverse_unlock/    # 桌面端插件
-    __init__.py              # 补 $swap_demo 标签 + 模板同步自愈 + 菜单入口
+    __init__.py              # 补 $swap_demo 标签 + 模板同步自愈 + 菜单入口 + 快捷操作 JS 桥
     eggrolls_core.py         # 纯函数核心（标记检测 / 配置解析生成 / 写回模板）
     eggrolls_settings_ui.py  # Qt 设置对话框（读写模板并标脏）
     assets/                  # 随插件分发的模板/样式快照（自愈用，与 templates/styles 同步）
@@ -170,16 +180,18 @@ preview/               # 预览截图
 把 `addon/reverse_unlock/` 整个目录复制到 Anki 插件目录（`addons21/reverse_unlock/`，需保留 `assets/`）。
 
 - **补标签**：打开 Anki（`profile_did_open`）和同步完成（`sync_did_finish`）时，自动给已学正向卡（`ord 0`，`type` 为 1/2/3）的笔记补 `$swap_demo` 标签。新学的词在手机端学完后，同步到桌面端打开一次 Anki 即自动打标，再同步回即可启用对调。
-- **模板同步自愈**：同一时机检查线上模板 / 样式是否缺少 v11 标记（`<!-- swap-demo-v11 -->`、`study: {`、`initImmersion` 等）；若云端同步把本地模板回退成了旧版，自动从 `assets/` 写回对应文件，并把 live 模板里原有的 `swap` / `study` 自定义设置迁移过去，同时标记 `templates.usn=-1`、`notetypes.usn=-1`、`col.usn=-1` 让下次同步上传。已含 v11 标记（即使你自己改过配置）不会被覆盖。
-- **设置对话框**：菜单 **工具 → eggrolls 卡面设置…** 打开，可调对调开关 / 频率 / 词典形 / 13 种变形与学习增强 4 项；保存后直接写入当前笔记类型正面模板并标脏，无需手动改模板再复制配置。
+- **模板同步自愈**：同一时机检查线上模板 / 样式是否缺少 v13 标记（`<!-- swap-demo-v13 -->`、`study: {`、`ImmPad`、`ImmPickNext`、`setSwapExplain`、`ImmQuick`、`immQuickRun`、`quick: true` 等）；若云端同步把本地模板回退成了旧版，自动从 `assets/` 写回对应文件，并把 live 模板里原有的 `swap` / `study` 自定义设置迁移过去，同时标记 `templates.usn=-1`、`notetypes.usn=-1`、`col.usn=-1` 让下次同步上传。已含 v13 标记（即使你自己改过配置）不会被覆盖。
+- **设置对话框**：菜单 **工具 → eggrolls 卡面设置…** 打开，可调对调开关 / 频率 / 词典形 / 13 种变形与学习增强 5 项（含「快捷操作」勾选）；保存后直接写入当前笔记类型正面模板并标脏，无需手动改模板再复制配置。
+- **快捷操作桥**：注册 `webview_did_receive_js_message`，只接管以 `eggrolls:` 开头的消息（其它如 `ans` / `easeN` 原样透传）：`eggrolls:undo` → `mw.undo()`；`eggrolls:bury` → `reviewer.bury_current_card()`（兜底 `sched.bury_cards([id])` + `mw.reset()`）；`eggrolls:unbury` → `aqt.operations.scheduling.unbury_deck(parent, deck_id, UnburyDeck.Mode.ALL)`（兜底旧版 `sched.unbury_deck` / `unburyCardsForDeck`）。仅在复习界面（`mw.state == 'review'`）生效，非复习状态返回未处理。**需使用本版插件并重启 Anki 后，桌面端「撤销 / 搁置 / 取消搁置」才可用。**
 - 插件里的 `NT_ID` 固定为 `1756866447451`（`eggrolls-JLPT10k-v3`），如改用其他笔记类型需同步修改；`assets/` 是仓库模板的随插件快照，更新模板后需同步替换（仓库内两者应保持一致）。
 
 ### 3. AnkiDroid 开启沉浸学习页
 
 1. 同步一次让新版模板到达手机端。
 2. 在 AnkiDroid 中打开 **设置 → 学习（或复习）**，开启 **全屏 / 隐藏系统栏和回答按钮**（不同版本文案略有差异）。
-3. 复习时若模板检测到 AnkiDroidJS 可用且 `study.immersive` 允许，即显示自绘顶栏与「显示答案」/ 评分按钮；不开启全屏时代码保持原样，不会产生重复按钮。
-4. 若想关闭，把 `study.immersive` 设为 `'off'`（或插件设置里选「关闭」），或改用 `'all'` 让桌面端也使用沉浸页。
+3. 复习时若模板检测到 AnkiDroidJS 可用且 `study.immersive` 允许，即显示极简顶栏与手势评分：正面轻点卡片翻面；背面在屏幕底部按住拖动选择评分（上滑良好 / 右滑简单 / 左滑忘记 / 下滑困难），彩色边缘与中央间隔实时提示，松手生效。不开启全屏时代码保持原样，不会产生重复按钮。
+4. **快捷操作（v13）**：在屏幕底部按住约 0.4 秒呼出胶囊菜单——AnkiDroid 端仅显示「搁置」（调用 `ankiBuryCard`，AnkiDroid JS 接口不支持取消搁置 / 撤销）；按住拖到胶囊松手或松手后点选即执行，点外部 / 按 Esc 取消，3.2 秒自动收起。
+5. 若想关闭，把 `study.immersive` 设为 `'off'`（或插件设置里选「关闭」），或改用 `'all'` 让桌面端也使用沉浸页（鼠标按住拖动同样可评分；桌面端需安装本版插件后才显示「撤销 / 取消搁置」）。
 
 ### 4. 从现有库重新导出
 

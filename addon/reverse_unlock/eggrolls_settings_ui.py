@@ -95,9 +95,11 @@ class SettingsDialog(QDialog):
         self.chk_explain = QCheckBox("背面变形解析（原形 → 变形 · 活用型）")
         self.chk_hint = QCheckBox("遮罩逐字提示（点击 ■ 逐字揭示）")
         self.chk_adaptive = QCheckBox("自适应抽形（偏向未练 / 少练，减少重复）")
+        self.chk_quick = QCheckBox("快捷操作（长按底部：撤销 / 搁置 / 取消搁置）")
         root.addWidget(self.chk_explain)
         root.addWidget(self.chk_hint)
         root.addWidget(self.chk_adaptive)
+        root.addWidget(self.chk_quick)
 
         note = QLabel(
             "提示：AnkiDroid 沉浸学习页需要在 AnkiDroid 设置 → 学习 中开启"
@@ -139,6 +141,7 @@ class SettingsDialog(QDialog):
         self.chk_explain.setChecked(bool(st["explain"]))
         self.chk_hint.setChecked(bool(st["hint"]))
         self.chk_adaptive.setChecked(bool(st["adaptive"]))
+        self.chk_quick.setChecked(bool(st.get("quick", True)))
 
     def _on_rate(self, value: int) -> None:
         self.lbl_rate.setText("%d%%" % value)
@@ -159,6 +162,7 @@ class SettingsDialog(QDialog):
                 "explain": self.chk_explain.isChecked(),
                 "hint": self.chk_hint.isChecked(),
                 "adaptive": self.chk_adaptive.isChecked(),
+                "quick": self.chk_quick.isChecked(),
             },
         }
 

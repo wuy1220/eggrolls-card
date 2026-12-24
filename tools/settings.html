@@ -252,7 +252,7 @@
   <header>
     <div class="brand">eggrolls 卡面 · 随机对调</div>
     <h1>对调模式设置</h1>
-    <p class="lede">开关对调模式、调节每次翻面出现对调的概率、单独开关每种变形题面，并配置学习增强（沉浸学习页 / 变形解析 / 渐进提示 / 自适应抽形）。调整后复制右侧配置，粘贴到正面模板的 <code>CONFIG()</code> 里即可。</p>
+    <p class="lede">开关对调模式、调节每次翻面出现对调的概率、单独开关每种变形题面，并配置学习增强（沉浸学习页 / 变形解析 / 渐进提示 / 自适应抽形 / 快捷操作）。调整后复制右侧配置，粘贴到正面模板的 <code>CONFIG()</code> 里即可。</p>
   </header>
 
   <div class="layout">
@@ -340,7 +340,7 @@
             <input type="checkbox" id="explain">
             <span>
               <span style="font-weight:600">背面变形解析</span>
-              <span class="hint" style="display:block">对调为变形题面时，背面在词头下显示「原形 → 变形」及活用型（如 掛かる → かかって · 五段活用）。</span>
+              <span class="hint" style="display:block">对调为变形题面时，背面词头带淡色下划线，点词头展开/收起「原形 → 变形」及活用型（行内文字，非卡片，默认收起）。</span>
             </span>
           </label>
           <label class="check-row">
@@ -355,6 +355,13 @@
             <span>
               <span style="font-weight:600">自适应抽形</span>
               <span class="hint" style="display:block">按历史记录偏向未练 / 少练的变形，并减少连续重复同一种变形。</span>
+            </span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="quick">
+            <span>
+              <span style="font-weight:600">快捷操作</span>
+              <span class="hint" style="display:block">在底部按住约 0.4 秒（桌面端也可右键底部）呼出「撤销 / 搁置 / 取消搁置」：按住滑到对应胶囊松手，或松手后点选；点外部取消。不增加常驻元素。</span>
             </span>
           </label>
         </div>
@@ -421,7 +428,8 @@
       immersive: 'android',
       explain: true,
       hint: true,
-      adaptive: true
+      adaptive: true,
+      quick: true
     }
   }
   var FORMS = [
@@ -440,7 +448,7 @@
     { key: '連用形', desc: 'ナ形 · 连用形', sample: 'しずかに' }
   ]
   var IMM_TEXT = {
-    android: '仅 AnkiDroid 显示沉浸学习页（自绘顶栏与回答按钮）；桌面端保持原样。需在 AnkiDroid 设置 → 学习 中开启「全屏（隐藏系统栏和回答按钮）」。',
+    android: '仅 AnkiDroid 显示沉浸学习页（极简顶栏 + 手势评分，无底部按钮栏）；桌面端保持原样。需在 AnkiDroid 设置 → 学习 中开启「全屏（隐藏系统栏和回答按钮）」。',
     all: '桌面端（自动隐藏 Anki 按钮条）与 AnkiDroid 都使用沉浸学习页。',
     off: '关闭沉浸学习页，使用平台默认界面。'
   }
@@ -464,6 +472,7 @@
     explain: document.getElementById('explain'),
     hint: document.getElementById('hint'),
     adaptive: document.getElementById('adaptive'),
+    quick: document.getElementById('quick'),
     immHint: document.getElementById('immHint')
   }
 
@@ -477,7 +486,8 @@
         immersive: DEFAULTS.study.immersive,
         explain: DEFAULTS.study.explain,
         hint: DEFAULTS.study.hint,
-        adaptive: DEFAULTS.study.adaptive
+        adaptive: DEFAULTS.study.adaptive,
+        quick: DEFAULTS.study.quick
       }
     }
     for (var i = 0; i < FORMS.length; i++) out.forms[FORMS[i].key] = DEFAULTS.forms[FORMS[i].key]
@@ -503,6 +513,7 @@
       if (typeof raw.study.explain === 'boolean') s.study.explain = raw.study.explain
       if (typeof raw.study.hint === 'boolean') s.study.hint = raw.study.hint
       if (typeof raw.study.adaptive === 'boolean') s.study.adaptive = raw.study.adaptive
+      if (typeof raw.study.quick === 'boolean') s.study.quick = raw.study.quick
     }
     return s
   }
@@ -564,9 +575,10 @@
     lines.push('      },')
     lines.push('      study: {               // 学习增强（AnkiDroid 优先）')
     lines.push("        immersive: '" + state.study.immersive + "', // 沉浸学习页: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端")
-    lines.push(padTo('        explain: ' + state.study.explain + ',', 27) + '// 背面显示变形解析（原形 → 变形 + 词类/活用型）')
+    lines.push(padTo('        explain: ' + state.study.explain + ',', 29) + '// 背面点词头展开变形解析（行内文字，默认收起）')
     lines.push(padTo('        hint: ' + state.study.hint + ',', 27) + '// 变形题面的 ■ 遮罩可点击逐字提示')
     lines.push(padTo('        adaptive: ' + state.study.adaptive + ',', 27) + '// 自适应抽形：偏向未练/少练的变形，减少连续重复')
+    lines.push(padTo('        quick: ' + state.study.quick + ',', 29) + '// 长按底部呼出快捷操作：撤销 / 搁置 / 取消搁置')
     lines.push('      },')
     return lines.join('\n')
   }
@@ -624,6 +636,7 @@
     els.explain.checked = !!state.study.explain
     els.hint.checked = !!state.study.hint
     els.adaptive.checked = !!state.study.adaptive
+    els.quick.checked = !!state.study.quick
 
     els.outCode.textContent = renderCode()
   }
@@ -647,6 +660,7 @@
   els.explain.addEventListener('change', function () { state.study.explain = this.checked; commit() })
   els.hint.addEventListener('change', function () { state.study.hint = this.checked; commit() })
   els.adaptive.addEventListener('change', function () { state.study.adaptive = this.checked; commit() })
+  els.quick.addEventListener('change', function () { state.study.quick = this.checked; commit() })
   document.getElementById('allOn').addEventListener('click', function () {
     for (var i = 0; i < FORMS.length; i++) state.forms[FORMS[i].key] = true
     commit()
