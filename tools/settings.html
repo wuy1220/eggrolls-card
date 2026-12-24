@@ -221,7 +221,7 @@
     margin: 0 0 14px; padding: 14px 16px;
     background: var(--inset); border: 1px solid var(--line); border-radius: 10px;
     font-family: var(--mono); font-size: 12.5px; line-height: 1.7;
-    overflow: auto; max-height: 540px; white-space: pre; tab-size: 2;
+    overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
     color: var(--ink);
   }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -252,7 +252,7 @@
   <header>
     <div class="brand">eggrolls 卡面 · 随机对调</div>
     <h1>对调模式设置</h1>
-    <p class="lede">开关对调模式、调节每次翻面出现对调的概率、单独开关每种变形题面。调整后复制右侧配置，粘贴到正面模板的 <code>CONFIG()</code> 里即可。</p>
+    <p class="lede">开关对调模式、调节每次翻面出现对调的概率、单独开关每种变形题面，并配置学习增强（沉浸学习页 / 变形解析 / 渐进提示 / 自适应抽形）。调整后复制右侧配置，粘贴到正面模板的 <code>CONFIG()</code> 里即可。</p>
   </header>
 
   <div class="layout">
@@ -323,6 +323,46 @@
       <section class="panel tune-panel">
         <div class="panel-head">
           <div>
+            <h2>学习增强</h2>
+            <p class="hint">以下选项对普通卡与对调卡都生效；沉浸学习页主要面向 AnkiDroid。</p>
+          </div>
+        </div>
+        <div style="font-weight:600;font-size:14px;margin-bottom:8px">沉浸学习页</div>
+        <div class="chips" style="margin-top:0" role="group" aria-label="沉浸学习页适用范围">
+          <button type="button" class="chip-btn" data-imm="android">仅 AnkiDroid</button>
+          <button type="button" class="chip-btn" data-imm="all">所有端</button>
+          <button type="button" class="chip-btn" data-imm="off">关闭</button>
+        </div>
+        <p class="hint" id="immHint" style="margin-top:8px"></p>
+
+        <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line-soft); display:grid; gap:10px">
+          <label class="check-row">
+            <input type="checkbox" id="explain">
+            <span>
+              <span style="font-weight:600">背面变形解析</span>
+              <span class="hint" style="display:block">对调为变形题面时，背面在词头下显示「原形 → 变形」及活用型（如 掛かる → かかって · 五段活用）。</span>
+            </span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="hint">
+            <span>
+              <span style="font-weight:600">遮罩逐字提示</span>
+              <span class="hint" style="display:block">变形题面的 ■ 遮罩可点击逐字揭示，不点击不泄题；点满后再点重置。</span>
+            </span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="adaptive">
+            <span>
+              <span style="font-weight:600">自适应抽形</span>
+              <span class="hint" style="display:block">按历史记录偏向未练 / 少练的变形，并减少连续重复同一种变形。</span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel tune-panel">
+        <div class="panel-head">
+          <div>
             <h2>题面示例</h2>
             <p class="hint">当前配置下可能抽到的题面：掛かる（动词）/ 細かい（イ形）/ 静か（ナ形）/ 気分（名词）。</p>
           </div>
@@ -337,7 +377,7 @@
         <div class="panel-head">
           <div>
             <h2>配置片段</h2>
-            <p class="hint">替换 <code style="font-family:var(--mono);font-size:12px">CONFIG().settings</code> 里的 <code style="font-family:var(--mono);font-size:12px">swap: { … },</code> 整段。</p>
+            <p class="hint">替换 <code style="font-family:var(--mono);font-size:12px">CONFIG().settings</code> 里的 <code style="font-family:var(--mono);font-size:12px">swap: { … },</code> 与 <code style="font-family:var(--mono);font-size:12px">study: { … },</code> 两段（或整段覆盖下方输出）。</p>
           </div>
         </div>
         <pre id="outCode" tabindex="0" aria-label="生成的配置代码"></pre>
@@ -351,13 +391,14 @@
           <ol>
             <li>打开 Anki → 工具 → 管理笔记类型 → <code>eggrolls-JLPT10k-v3</code> → 卡片</li>
             <li>选择「卡片 1（日-中）」，在正面模板开头的 <code>CONFIG()</code> 里找到 <code>swap: { … },</code> 整段</li>
-            <li>用这里生成的片段替换整段，保存</li>
+            <li>用这里生成的片段替换 <code>swap: { … },</code> 与 <code>study: { … },</code> 整段，保存</li>
             <li>配置随笔记类型同步：桌面端保存后同步一次，AnkiDroid 也会生效</li>
+            <li>沉浸学习页需在 AnkiDroid 设置里开启「全屏（隐藏系统栏和回答按钮）」</li>
           </ol>
         </div>
       </section>
       <footer>
-        设置只影响带 <code>$swap_demo</code> 标签的已学正向卡；只改模板即可，无需插件。本页面离线运行，数据不会上传。
+        对调只影响带 <code>$swap_demo</code> 标签的已学正向卡；学习增强对所有卡生效。只改模板即可（桌面端也可用「工具 → eggrolls 卡面设置…」由插件直接写回）。本页面离线运行，数据不会上传。<!-- settings-v11 -->
       </footer>
     </aside>
   </div>
@@ -375,6 +416,12 @@
       'ます形': true, 'て形': true, 'た形': true, 'ない形': true, 'ば形': true,
       '可能形': true, '受身形': true, '使役形': true, '意向形': true,
       '否定形': true, '過去形': true, '副詞形': true, '連用形': true
+    },
+    study: {
+      immersive: 'android',
+      explain: true,
+      hint: true,
+      adaptive: true
     }
   }
   var FORMS = [
@@ -392,6 +439,11 @@
     { key: '副詞形', desc: 'イ形 · 副词形', sample: 'こまかく' },
     { key: '連用形', desc: 'ナ形 · 连用形', sample: 'しずかに' }
   ]
+  var IMM_TEXT = {
+    android: '仅 AnkiDroid 显示沉浸学习页（自绘顶栏与回答按钮）；桌面端保持原样。需在 AnkiDroid 设置 → 学习 中开启「全屏（隐藏系统栏和回答按钮）」。',
+    all: '桌面端（自动隐藏 Anki 按钮条）与 AnkiDroid 都使用沉浸学习页。',
+    off: '关闭沉浸学习页，使用平台默认界面。'
+  }
 
   var state = loadState()
   var grid = document.getElementById('formGrid')
@@ -408,11 +460,26 @@
     status: document.getElementById('status'),
     masterPanel: document.getElementById('masterPanel'),
     copyBtn: document.getElementById('copyBtn'),
-    resetBtn: document.getElementById('resetBtn')
+    resetBtn: document.getElementById('resetBtn'),
+    explain: document.getElementById('explain'),
+    hint: document.getElementById('hint'),
+    adaptive: document.getElementById('adaptive'),
+    immHint: document.getElementById('immHint')
   }
 
   function cloneDefaults() {
-    var out = { enable: DEFAULTS.enable, rate: DEFAULTS.rate, dictionary: DEFAULTS.dictionary, forms: {} }
+    var out = {
+      enable: DEFAULTS.enable,
+      rate: DEFAULTS.rate,
+      dictionary: DEFAULTS.dictionary,
+      forms: {},
+      study: {
+        immersive: DEFAULTS.study.immersive,
+        explain: DEFAULTS.study.explain,
+        hint: DEFAULTS.study.hint,
+        adaptive: DEFAULTS.study.adaptive
+      }
+    }
     for (var i = 0; i < FORMS.length; i++) out.forms[FORMS[i].key] = DEFAULTS.forms[FORMS[i].key]
     return out
   }
@@ -429,6 +496,13 @@
         var k = FORMS[i].key
         if (typeof raw.forms[k] === 'boolean') s.forms[k] = raw.forms[k]
       }
+    }
+    if (raw.study && typeof raw.study === 'object') {
+      var im = raw.study.immersive
+      if (im === 'android' || im === 'off' || im === 'all') s.study.immersive = im
+      if (typeof raw.study.explain === 'boolean') s.study.explain = raw.study.explain
+      if (typeof raw.study.hint === 'boolean') s.study.hint = raw.study.hint
+      if (typeof raw.study.adaptive === 'boolean') s.study.adaptive = raw.study.adaptive
     }
     return s
   }
@@ -470,18 +544,29 @@
     }
   }
 
+  function padTo(s, col) {
+    while (s.length < col) s += ' '
+    return s
+  }
+
   function renderCode() {
     var lines = []
-    lines.push('      swap: {')
-    lines.push('        enable: ' + state.enable + ',')
-    lines.push('        rate: ' + state.rate + ',')
-    lines.push('        dictionary: ' + state.dictionary + ',')
-    lines.push('        forms: {')
+    lines.push('      swap: {               // 随机对调模式')
+    lines.push(padTo('        enable: ' + state.enable + ',', 27) + '// 总开关: true 开启 | false 关闭（关闭后与普通卡完全一致）')
+    lines.push(padTo('        rate: ' + state.rate + ',', 27) + '// 对调出现频率 0-100（%）：每次翻开正面重新随机')
+    lines.push(padTo('        dictionary: ' + state.dictionary + ',', 27) + '// 无可用变形时显示词典形假名（原形题面）；false 则这类词不对调')
+    lines.push('        forms: {            // 各变形题面单独开关: true 开启 | false 关闭')
     for (var i = 0; i < FORMS.length; i++) {
       var k = FORMS[i].key
       lines.push("          '" + k + "': " + (state.forms[k] ? 'true' : 'false') + ',')
     }
     lines.push('        },')
+    lines.push('      },')
+    lines.push('      study: {               // 学习增强（AnkiDroid 优先）')
+    lines.push("        immersive: '" + state.study.immersive + "', // 沉浸学习页: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端")
+    lines.push(padTo('        explain: ' + state.study.explain + ',', 27) + '// 背面显示变形解析（原形 → 变形 + 词类/活用型）')
+    lines.push(padTo('        hint: ' + state.study.hint + ',', 27) + '// 变形题面的 ■ 遮罩可点击逐字提示')
+    lines.push(padTo('        adaptive: ' + state.study.adaptive + ',', 27) + '// 自适应抽形：偏向未练/少练的变形，减少连续重复')
     lines.push('      },')
     return lines.join('\n')
   }
@@ -531,6 +616,15 @@
     }
     els.previewEmpty.classList.toggle('show', !any)
 
+    var immBtns = document.querySelectorAll('.chip-btn[data-imm]')
+    for (var q = 0; q < immBtns.length; q++) {
+      immBtns[q].setAttribute('aria-pressed', immBtns[q].dataset.imm === state.study.immersive ? 'true' : 'false')
+    }
+    els.immHint.textContent = IMM_TEXT[state.study.immersive] || ''
+    els.explain.checked = !!state.study.explain
+    els.hint.checked = !!state.study.hint
+    els.adaptive.checked = !!state.study.adaptive
+
     els.outCode.textContent = renderCode()
   }
 
@@ -546,6 +640,13 @@
   for (var i = 0; i < preset.length; i++) {
     preset[i].addEventListener('click', function () { state.rate = Number(this.dataset.rate); commit() })
   }
+  var immBtns = document.querySelectorAll('.chip-btn[data-imm]')
+  for (var m = 0; m < immBtns.length; m++) {
+    immBtns[m].addEventListener('click', function () { state.study.immersive = this.dataset.imm; commit() })
+  }
+  els.explain.addEventListener('change', function () { state.study.explain = this.checked; commit() })
+  els.hint.addEventListener('change', function () { state.study.hint = this.checked; commit() })
+  els.adaptive.addEventListener('change', function () { state.study.adaptive = this.checked; commit() })
   document.getElementById('allOn').addEventListener('click', function () {
     for (var i = 0; i < FORMS.length; i++) state.forms[FORMS[i].key] = true
     commit()
@@ -562,7 +663,7 @@
   els.copyBtn.addEventListener('click', function () {
     var text = renderCode()
     function done() {
-      setStatus('已复制。粘贴到正面模板 CONFIG() 的 swap 配置位置并保存。')
+      setStatus('已复制。粘贴到正面模板 CONFIG() 里替换 swap 与 study 两段并保存。')
       els.copyBtn.textContent = '已复制'
       window.setTimeout(function () { els.copyBtn.textContent = '复制配置' }, 1800)
     }

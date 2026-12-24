@@ -87,6 +87,12 @@
           '連用形': true,
         },
       },
+      study: {               // 学习增强（AnkiDroid 优先）
+        immersive: 'android', // 沉浸学习页: 'android' 仅 AnkiDroid | 'off' 关闭 | 'all' 所有端
+        explain: true,       // 背面显示变形解析（原形 → 变形 + 词类/活用型）
+        hint: true,          // 变形题面的 ■ 遮罩可点击逐字提示
+        adaptive: true,      // 自适应抽形：偏向未练/少练的变形，减少连续重复
+      },
       lang: 'zh-Hans',      // 显示语言: 'zh-Hans' 简体中文 | 'zh-Hant' 繁体中文
       dict: {
         ios: 'moji',        // 在 iOS 使用 MOji 辞書
@@ -586,7 +592,7 @@
   setAnkiWebAudio()
 </script>
 
-<!-- swap-demo-v10 -->
+<!-- swap-demo-v11 -->
 <script>
   (function () {
 // Conjugation engine for eggrolls deck drill (D). Pure functions; no DOM.
@@ -901,6 +907,590 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       return swapCfg().forms[label] !== false
     }
 
+    // ---------- v11: 学习增强（沉浸学习页 / 渐进提示 / 自适应抽形 / 变形解析） ----------
+    var _studyCfg = null
+    function studyCfg() {
+      if (_studyCfg) return _studyCfg
+      var d = { immersive: 'android', explain: true, hint: true, adaptive: true }
+      try {
+        if (typeof CONFIG === 'function') {
+          var c = CONFIG().settings.study
+          if (c) {
+            if (c.immersive === false || c.immersive === 'off') d.immersive = 'off'
+            else if (c.immersive === true || c.immersive === 'all') d.immersive = 'all'
+            else if (c.immersive === 'android') d.immersive = 'android'
+            if (typeof c.explain === 'boolean') d.explain = c.explain
+            if (typeof c.hint === 'boolean') d.hint = c.hint
+            if (typeof c.adaptive === 'boolean') d.adaptive = c.adaptive
+          }
+        }
+      } catch (e) {}
+      _studyCfg = d
+      return d
+    }
+
+    function studyText(key) {
+      var hant = false
+      try { hant = CONFIG().settings.lang === 'zh-Hant' } catch (e) {}
+      var m = {
+        show: ['显示答案', '顯示答案'],
+        showSub: ['轻点翻面', '輕點翻面'],
+        again: ['忘记', '忘記'],
+        hard: ['困难', '困難'],
+        good: ['良好', '良好'],
+        easy: ['简单', '簡單'],
+        remain: ['余', '餘'],
+        newc: ['新', '新'],
+        lrnc: ['学', '學'],
+        revc: ['复', '複'],
+        learning: ['学习中', '學習中'],
+        hintAria: ['点击逐字显示提示', '點擊逐字顯示提示'],
+        apiMissing: ['无法调用 AnkiDroid 评分接口', '無法呼叫 AnkiDroid 評分介面'],
+      }
+      var pair = m[key] || [key, key]
+      return hant ? pair[1] : pair[0]
+    }
+
+    // ---------- AnkiDroid JS bridge ----------
+    var DROID_BRIDGE_READY = false
+    function initDroidBridge() {
+      if (DROID_BRIDGE_READY) return
+      DROID_BRIDGE_READY = true
+      try {
+        if (typeof AnkiDroidJS !== 'undefined' && AnkiDroidJS && typeof AnkiDroidJS.init === 'function') {
+          AnkiDroidJS.init(JSON.stringify({ version: '0.0.1', developer: 'eggrolls-card' }))
+        }
+      } catch (e) {}
+    }
+
+    function isAnkiDroidCard() {
+      try {
+        if (typeof isAndroid === 'function' && isAndroid()) return true
+        var cls = (document.documentElement && document.documentElement.className) || ''
+        if (/android/i.test(cls)) return true
+        if (/AnkiDroid/i.test(navigator.userAgent || '')) return true
+        if (typeof AnkiDroidJS !== 'undefined' && AnkiDroidJS) return true
+        if (typeof window.showAnswer === 'function' || typeof window.ankiShowAnswer === 'function') return true
+        if (typeof window.buttonAnswerEase1 === 'function' || typeof window.ankiAnswerEase1 === 'function') return true
+      } catch (e) {}
+      return false
+    }
+
+    function hasAndroidApi() {
+      try {
+        if (typeof AnkiDroidJS !== 'undefined' && AnkiDroidJS) return true
+        if (typeof window.showAnswer === 'function' || typeof window.ankiShowAnswer === 'function') return true
+        if (typeof window.buttonAnswerEase1 === 'function' || typeof window.ankiAnswerEase1 === 'function') return true
+      } catch (e) {}
+      return false
+    }
+
+    function droidCallOne(obj, name) {
+      if (!obj) return { ok: false }
+      try {
+        var fn = obj[name]
+        if (typeof fn === 'function') return { ok: true, val: fn.call(obj) }
+      } catch (e) {}
+      return { ok: false }
+    }
+
+    function droidTry(names) {
+      for (var i = 0; i < names.length; i++) {
+        var n = names[i]
+        var r = droidCallOne(window, n)
+        if (r.ok) return r
+        try {
+          if (typeof AnkiDroidJS !== 'undefined' && AnkiDroidJS) {
+            r = droidCallOne(AnkiDroidJS, n)
+            if (r.ok) return r
+          }
+        } catch (e) {}
+        try {
+          if (window.AnkiDroidJS && (typeof AnkiDroidJS === 'undefined' || window.AnkiDroidJS !== AnkiDroidJS)) {
+            r = droidCallOne(window.AnkiDroidJS, n)
+            if (r.ok) return r
+          }
+        } catch (e) {}
+      }
+      return { ok: false }
+    }
+
+    function droidGet(name, cb) {
+      var r = droidTry([name])
+      if (!r.ok) return false
+      if (r.val && typeof r.val.then === 'function') {
+        r.val.then(function (x) { try { cb(x) } catch (e) {} }, function () {})
+      } else {
+        try { cb(r.val) } catch (e) {}
+      }
+      return true
+    }
+
+    // ---------- 自适应抽形：偏向未练/少练形态，避免连续重复 ----------
+    var FORM_HIST_KEY = 'eggrollsFormHist|' + noteId
+    function loadFormHist() {
+      try {
+        var raw = window.localStorage.getItem(FORM_HIST_KEY)
+        if (raw) {
+          var o = JSON.parse(raw)
+          if (o && typeof o === 'object') {
+            if (!o.c || typeof o.c !== 'object') o.c = {}
+            if (!o.t || typeof o.t !== 'object') o.t = {}
+            return o
+          }
+        }
+      } catch (e) {}
+      return { c: {}, t: {}, last: '' }
+    }
+    function saveFormHist(h) {
+      try { window.localStorage.setItem(FORM_HIST_KEY, JSON.stringify(h)) } catch (e) {}
+    }
+    function recordFormPick(idx) {
+      var h = loadFormHist()
+      var k = String(idx)
+      h.c[k] = (h.c[k] || 0) + 1
+      h.t[k] = new Date().getTime()
+      h.last = k
+      saveFormHist(h)
+    }
+
+    // ---------- 遮罩渐进提示 ----------
+    function paintHint(el) {
+      if (!el || !el._orig) return
+      var orig = el._orig
+      var n = el._revealed || 0
+      var out = ''
+      for (var i = 0; i < orig.length; i++) {
+        var ch = orig.charAt(i)
+        if (i < n || /[\s\u3000]/.test(ch)) out += ch
+        else out += '■'
+      }
+      el.textContent = out
+      if (el.classList) {
+        el.classList.toggle('is-revealed', n > 0)
+        el.classList.toggle('is-full', n >= orig.length)
+      }
+    }
+    function makeHintSpan(orig) {
+      var el = document.createElement('span')
+      el._orig = orig
+      el._revealed = 0
+      if (studyCfg().hint) {
+        el.className = 'MaskHint'
+        el.setAttribute('role', 'button')
+        el.setAttribute('tabindex', '0')
+        el.setAttribute('aria-label', studyText('hintAria'))
+      } else {
+        el.className = 'MaskPlain'
+      }
+      paintHint(el)
+      return el
+    }
+    function stepHint(el) {
+      if (!el || !el._orig) return
+      var n = (el._revealed || 0) + 1
+      if (n > el._orig.length) n = 0
+      el._revealed = n
+      paintHint(el)
+    }
+    function findMaskHint(target) {
+      var el = target
+      while (el && el !== document) {
+        if (el.classList && el.classList.contains('MaskHint')) return el
+        el = el.parentNode
+      }
+      return null
+    }
+
+    // ---------- 背面变形解析 ----------
+    function renderSwapExplain() {
+      if (!studyCfg().explain) return
+      var back = document.getElementById('BackSide')
+      if (!back || !DEC || !DEC.swap || DEC.form < 0) return
+      if (back.querySelector('.SwapExplain')) return
+      var info = inflectInfo()
+      if (!info || !info.forms || !info.forms[DEC.form]) return
+      var f = info.forms[DEC.form]
+      var out = formKana(KANA_MAP, DEC.form) || formOut(f, KANA_MAP)
+      if (!out) return
+      var head = back.querySelector('.AnswerHead')
+      if (!head || !head.parentNode) return
+      var box = document.createElement('div')
+      box.className = 'SwapExplain'
+      var top = document.createElement('div')
+      top.className = 'SwapExplainTop'
+      var tag = document.createElement('span')
+      tag.className = 'SwapFormTag'
+      tag.textContent = f.label || ''
+      var path = document.createElement('span')
+      path.className = 'SwapExplainPath'
+      path.textContent = kanji + ' → ' + out
+      top.appendChild(tag)
+      top.appendChild(path)
+      if (info.klass) {
+        var cls = document.createElement('span')
+        cls.className = 'SwapClassTag'
+        cls.textContent = info.klass
+        top.appendChild(cls)
+      }
+      box.appendChild(top)
+      if (f.rule) {
+        var rule = document.createElement('div')
+        rule.className = 'SwapExplainRule'
+        rule.textContent = f.rule
+        box.appendChild(rule)
+      }
+      head.parentNode.insertBefore(box, head.nextSibling)
+    }
+
+    // ---------- AnkiDroid 沉浸学习页 ----------
+    var IMM_STATS = { deck: '', n: null, l: null, r: null, rem: null }
+    var IMM_BUILT = false
+    var IMM_LOCKED = false
+    var IMM_TOAST_TIMER = null
+
+    function immToast(msg) {
+      try {
+        var el = document.getElementById('ImmToast')
+        if (!el) {
+          el = document.createElement('div')
+          el.id = 'ImmToast'
+          el.className = 'ImmToast'
+          document.body.appendChild(el)
+        }
+        el.textContent = msg
+        el.classList.add('show')
+        if (IMM_TOAST_TIMER) window.clearTimeout(IMM_TOAST_TIMER)
+        IMM_TOAST_TIMER = window.setTimeout(function () { el.classList.remove('show') }, 2200)
+      } catch (e) {}
+    }
+
+    function immNum(v) {
+      if (typeof v === 'number' && isFinite(v)) return Math.max(0, Math.round(v))
+      if (typeof v === 'string') {
+        var m = v.match(/-?\d+/)
+        if (m) {
+          var n = parseInt(m[0], 10)
+          if (isFinite(n) && n >= 0) return n
+        }
+      }
+      return null
+    }
+
+    function immDeckName(v) {
+      if (v === null || v === undefined) return ''
+      var s = String(v).replace(/^"|"$/g, '').trim()
+      if (!s) return ''
+      var parts = s.split('::')
+      return parts[parts.length - 1] || s
+    }
+
+    function immFormatNext(v) {
+      if (v === undefined) return ''
+      if (v === null || v === false) return null
+      if (typeof v === 'object') {
+        if (v.nextTime !== undefined) return immFormatNext(v.nextTime)
+        if (v.text !== undefined) return immFormatNext(v.text)
+        return null
+      }
+      var s = String(v).trim()
+      if (!s || s === 'null' || s === 'undefined' || s === 'NaN' || s === 'false') return null
+      return s.length > 9 ? s.slice(0, 9) : s
+    }
+
+    function immBuildTop() {
+      var top = document.createElement('div')
+      top.id = 'ImmTop'
+      top.className = 'ImmBar ImmTop'
+      top.setAttribute('role', 'status')
+      var row = document.createElement('div')
+      row.className = 'ImmTopRow'
+      var deck = document.createElement('div')
+      deck.className = 'ImmDeck'
+      deck.textContent = studyText('learning')
+      var counts = document.createElement('div')
+      counts.className = 'ImmCounts'
+      var spec = [
+        ['n', studyText('newc'), 'ImmChip ImmChipNew'],
+        ['l', studyText('lrnc'), 'ImmChip ImmChipLrn'],
+        ['r', studyText('revc'), 'ImmChip ImmChipRev'],
+      ]
+      for (var i = 0; i < spec.length; i++) {
+        var c = document.createElement('span')
+        c.className = spec[i][2]
+        c.setAttribute('data-count', spec[i][0])
+        c.textContent = spec[i][1] + ' –'
+        c.hidden = true
+        counts.appendChild(c)
+      }
+      var rem = document.createElement('span')
+      rem.className = 'ImmRemain'
+      rem.textContent = ''
+      rem.hidden = true
+      counts.appendChild(rem)
+      row.appendChild(deck)
+      row.appendChild(counts)
+      top.appendChild(row)
+      var bar = document.createElement('div')
+      bar.className = 'ImmProgress'
+      bar.setAttribute('role', 'progressbar')
+      bar.setAttribute('aria-label', 'study progress')
+      bar.setAttribute('aria-valuemin', '0')
+      bar.setAttribute('aria-valuemax', '100')
+      bar.hidden = true
+      var fill = document.createElement('i')
+      bar.appendChild(fill)
+      top.appendChild(bar)
+      return top
+    }
+
+    function immRenderStats() {
+      var top = document.getElementById('ImmTop')
+      if (!top) return
+      if (IMM_STATS.deck) {
+        var de = top.querySelector('.ImmDeck')
+        if (de) de.textContent = IMM_STATS.deck
+      }
+      var vals = { n: IMM_STATS.n, l: IMM_STATS.l, r: IMM_STATS.r }
+      var labels = { n: studyText('newc'), l: studyText('lrnc'), r: studyText('revc') }
+      var any = false
+      for (var k in vals) {
+        if (!Object.prototype.hasOwnProperty.call(vals, k)) continue
+        var chip = top.querySelector('.ImmChip[data-count="' + k + '"]')
+        if (!chip) continue
+        if (vals[k] === null) chip.hidden = true
+        else {
+          chip.hidden = false
+          chip.textContent = labels[k] + ' ' + vals[k]
+          any = true
+        }
+      }
+      var remEl = top.querySelector('.ImmRemain')
+      if (any) {
+        var total = 0
+        for (var kk in vals) if (Object.prototype.hasOwnProperty.call(vals, kk) && vals[kk] !== null) total += vals[kk]
+        IMM_STATS.rem = total
+        if (remEl) {
+          remEl.hidden = false
+          remEl.textContent = studyText('remain') + ' ' + total
+        }
+        immProgress(total)
+      } else {
+        IMM_STATS.rem = null
+        if (remEl) remEl.hidden = true
+        var bar = top.querySelector('.ImmProgress')
+        if (bar) bar.hidden = true
+      }
+    }
+
+    function immProgress(rem) {
+      var top = document.getElementById('ImmTop')
+      if (!top) return
+      var bar = top.querySelector('.ImmProgress')
+      var fill = top.querySelector('.ImmProgress i')
+      if (!bar || !fill) return
+      var d = new Date()
+      var day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()
+      var key = 'eggrollsImmProg|' + (IMM_STATS.deck || 'deck') + '|' + day
+      var start = 0
+      try {
+        var raw = window.localStorage.getItem(key)
+        if (raw) start = parseInt(raw, 10) || 0
+      } catch (e) {}
+      if (!start || rem > start) {
+        start = rem
+        try { window.localStorage.setItem(key, String(start)) } catch (e) {}
+      }
+      var pct = start > 0 ? Math.round((start - rem) * 100 / start) : 0
+      if (pct < 0) pct = 0
+      if (pct > 100) pct = 100
+      fill.style.width = pct + '%'
+      bar.hidden = false
+      bar.setAttribute('aria-valuenow', String(pct))
+    }
+
+    function immRefreshStats() {
+      droidGet('ankiGetDeckName', function (v) {
+        var s = immDeckName(v)
+        if (s) { IMM_STATS.deck = s; immRenderStats() }
+      })
+      droidGet('ankiGetNewCardCount', function (v) {
+        var n = immNum(v)
+        if (n !== null) { IMM_STATS.n = n; immRenderStats() }
+      })
+      droidGet('ankiGetLrnCardCount', function (v) {
+        var n = immNum(v)
+        if (n !== null) { IMM_STATS.l = n; immRenderStats() }
+      })
+      droidGet('ankiGetRevCardCount', function (v) {
+        var n = immNum(v)
+        if (n !== null) { IMM_STATS.r = n; immRenderStats() }
+      })
+    }
+
+    function immRefreshNext() {
+      for (var e = 1; e <= 4; e++) {
+        (function (ease) {
+          var called = droidGet('ankiGetNextTime' + ease, function (v) {
+            var btn = document.querySelector('#ImmBottom .ImmRateBtn[data-ease="' + ease + '"]')
+            if (!btn) return
+            var text = immFormatNext(v)
+            if (text === null) { btn.hidden = true; return }
+            var next = btn.querySelector('.ImmNext')
+            if (next) next.textContent = text
+          })
+        })(e)
+      }
+    }
+
+    function immActionShow() {
+      var r = droidTry(['showAnswer', 'ankiShowAnswer'])
+      if (r.ok) return r
+      if (typeof window.pycmd === 'function') {
+        try { window.pycmd('ans'); return { ok: true, val: undefined } } catch (e) {}
+      }
+      return { ok: false }
+    }
+
+    function immActionEase(ease) {
+      var names = ['buttonAnswerEase' + ease, 'ankiAnswerEase' + ease]
+      var r = droidTry(names)
+      if (r.ok) return r
+      if (typeof window.pycmd === 'function') {
+        try { window.pycmd('ease' + ease); return { ok: true, val: undefined } } catch (e) {}
+      }
+      return { ok: false }
+    }
+
+    function immSetLocked(lock) {
+      var bottom = document.getElementById('ImmBottom')
+      if (!bottom) return
+      if (bottom.classList) bottom.classList.toggle('is-locked', !!lock)
+      var btns = bottom.querySelectorAll('button')
+      for (var i = 0; i < btns.length; i++) btns[i].disabled = !!lock
+    }
+
+    function immRunAction(r) {
+      if (!r || !r.ok) {
+        immToast(studyText('apiMissing'))
+        return
+      }
+      IMM_LOCKED = true
+      immSetLocked(true)
+      if (r.val && typeof r.val.then === 'function') {
+        r.val.then(null, function () {
+          IMM_LOCKED = false
+          immSetLocked(false)
+          immToast(studyText('apiMissing'))
+        })
+      }
+      window.setTimeout(function () {
+        if (!IMM_LOCKED) return
+        if (!document.getElementById('ImmBottom')) return
+        IMM_LOCKED = false
+        immSetLocked(false)
+      }, 1600)
+    }
+
+    function immBuildBottom(isBack) {
+      var bottom = document.createElement('div')
+      bottom.id = 'ImmBottom'
+      bottom.className = 'ImmBar ImmBottom'
+      if (!isBack) {
+        var showBtn = document.createElement('button')
+        showBtn.type = 'button'
+        showBtn.id = 'ImmShowAnswer'
+        showBtn.className = 'ImmShow'
+        var lab = document.createElement('span')
+        lab.textContent = studyText('show')
+        var sub = document.createElement('small')
+        sub.textContent = studyText('showSub')
+        showBtn.appendChild(lab)
+        showBtn.appendChild(sub)
+        showBtn.addEventListener('click', function (e) {
+          e.preventDefault()
+          immRunAction(immActionShow())
+        })
+        bottom.appendChild(showBtn)
+        bottom.classList.add('ImmFrontBar')
+      } else {
+        var rates = document.createElement('div')
+        rates.className = 'ImmRates'
+        var names = [null, studyText('again'), studyText('hard'), studyText('good'), studyText('easy')]
+        for (var e = 1; e <= 4; e++) {
+          (function (ease) {
+            var btn = document.createElement('button')
+            btn.type = 'button'
+            btn.className = 'ImmRateBtn'
+            btn.setAttribute('data-ease', String(ease))
+            var lbl = document.createElement('span')
+            lbl.className = 'ImmRateLabel'
+            lbl.textContent = names[ease]
+            var nxt = document.createElement('span')
+            nxt.className = 'ImmNext'
+            btn.appendChild(lbl)
+            btn.appendChild(nxt)
+            btn.addEventListener('click', function (ev) {
+              ev.preventDefault()
+              if (IMM_LOCKED) return
+              immRunAction(immActionEase(ease))
+            })
+            rates.appendChild(btn)
+          })(e)
+        }
+        bottom.appendChild(rates)
+        bottom.classList.add('ImmBackBar')
+      }
+      return bottom
+    }
+
+    function initImmersion() {
+      if (IMM_BUILT) return
+      var mode = studyCfg().immersive
+      if (mode === 'off') return
+      var android = isAnkiDroidCard()
+      if (mode === 'android') {
+        if (!android || !hasAndroidApi()) return
+      } else if (mode === 'all') {
+        if (!hasAndroidApi() && typeof window.pycmd !== 'function') return
+      } else {
+        return
+      }
+      if (!document.body) return
+      IMM_BUILT = true
+      var isBack = !!document.getElementById('BackSide')
+      if (document.documentElement && document.documentElement.classList) document.documentElement.classList.add('ImmActive')
+      var top = immBuildTop()
+      var bottom = immBuildBottom(isBack)
+      document.body.appendChild(top)
+      document.body.appendChild(bottom)
+      if (isBack) immRefreshNext()
+      immRefreshStats()
+    }
+
+    function bindStudyEvents() {
+      if (bindStudyEvents._done) return
+      bindStudyEvents._done = true
+      document.addEventListener('click', function (e) {
+        var el = findMaskHint(e.target)
+        if (el) {
+          e.preventDefault()
+          stepHint(el)
+        }
+      })
+      document.addEventListener('keydown', function (e) {
+        var k = e.key
+        if (k === 'Enter' || k === ' ' || e.keyCode === 13 || e.keyCode === 32) {
+          var el = findMaskHint(e.target)
+          if (el) {
+            e.preventDefault()
+            stepHint(el)
+          }
+        }
+      })
+    }
+
+
     function katakanaOnly() {
       return !HAS_KANJI.test(kanji) && HAS_KATAKANA.test(kanji)
     }
@@ -1039,7 +1629,36 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
         cand.push(i)
       }
       if (!cand.length) return -1
-      return cand[Math.floor(Math.random() * cand.length)]
+      var idx
+      if (!studyCfg().adaptive) {
+        idx = cand[Math.floor(Math.random() * cand.length)]
+      } else {
+        var hist = loadFormHist()
+        var now = new Date().getTime()
+        var ws = []
+        var total = 0
+        for (var j = 0; j < cand.length; j++) {
+          var key = String(cand[j])
+          var c = (hist.c && hist.c[key]) || 0
+          var w = 1 / (1 + c * 0.9)
+          if (c === 0) w += 1.1
+          if (hist.last === key) w *= 0.15
+          var lastT = (hist.t && hist.t[key]) || 0
+          if (lastT && now - lastT < 6 * 3600 * 1000) w *= 0.55
+          if (w < 0.01) w = 0.01
+          ws.push(w)
+          total += w
+        }
+        var r = Math.random() * total
+        idx = cand[cand.length - 1]
+        var acc = 0
+        for (var k = 0; k < cand.length; k++) {
+          acc += ws[k]
+          if (r < acc) { idx = cand[k]; break }
+        }
+        recordFormPick(idx)
+      }
+      return idx
     }
 
     function formKana(map, idx) {
@@ -1225,63 +1844,95 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       return s.replace(/[^\s\u3000]/g, '■')
     }
 
-    function maskBounded(text, map) {
-      var keys = []
-      for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && k) keys.push(k)
-      keys.sort(function (a, b) { return b.length - a.length })
-      var s = text
-      for (var i = 0; i < keys.length; i++) {
-        var block = ''
-        for (var j = 0; j < keys[i].length; j++) block += '■'
-        s = replaceBounded(s, keys[i], block)
+    // Locate masked intervals in a plain-text sentence node: bounded matching
+    // of whichever conversion keys are present, plus standalone 来 for 来る.
+    function maskRanges(text, map, includeKuru) {
+      var ranges = []
+      function overlaps(a, b) {
+        for (var i = 0; i < ranges.length; i++) {
+          if (a < ranges[i][1] && b > ranges[i][0]) return true
+        }
+        return false
       }
-      return s
-    }
-
-    // Standalone 来 (same test as kuruSentence) becomes a block, not a reading.
-    function kuruMask(s) {
-      if (s.indexOf('来') < 0) return s
-      var out = ''
-      for (var i = 0; i < s.length; i++) {
-        var ch = s.charAt(i)
-        if (ch === '来') {
-          var prev = i > 0 ? s.charAt(i - 1) : ''
-          var next = i + 1 < s.length ? s.charAt(i + 1) : ''
-          if (!(prev && HAS_KANJI.test(prev)) && !(next && HAS_KANJI.test(next))) {
-            if (kuruReadingAfter(s.slice(i + 1))) { out += '■'; continue }
+      function add(a, b) {
+        if (a < b && !overlaps(a, b)) ranges.push([a, b])
+      }
+      var keys = []
+      if (map) {
+        for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && k) keys.push(k)
+      }
+      keys.sort(function (a, b) { return b.length - a.length })
+      for (var i = 0; i < keys.length; i++) {
+        var key = keys[i]
+        var kataKey = /^[\u30a1-\u30fa\u30fc]+$/.test(key)
+        var from = 0
+        var idx = text.indexOf(key, from)
+        while (idx >= 0) {
+          var prev = idx > 0 ? text.charAt(idx - 1) : ''
+          var next = idx + key.length < text.length ? text.charAt(idx + key.length) : ''
+          var blocked = kataKey
+            ? (prev && isKataChar(prev)) || (next && isKataChar(next))
+            : (prev && HAS_KANJI.test(prev)) || (next && HAS_KANJI.test(next))
+          if (!blocked) add(idx, idx + key.length)
+          from = idx + key.length
+          idx = text.indexOf(key, from)
+        }
+      }
+      if (includeKuru && text.indexOf('来') >= 0) {
+        for (var j = 0; j < text.length; j++) {
+          if (text.charAt(j) !== '来') continue
+          var pv = j > 0 ? text.charAt(j - 1) : ''
+          var nx = j + 1 < text.length ? text.charAt(j + 1) : ''
+          if (!(pv && HAS_KANJI.test(pv)) && !(nx && HAS_KANJI.test(nx))) {
+            if (kuruReadingAfter(text.slice(j + 1))) add(j, j + 1)
           }
         }
-        out += ch
       }
-      return out
+      ranges.sort(function (a, b) { return a[0] - b[0] })
+      return ranges
+    }
+
+    function maskNodeFragment(text, map, includeKuru) {
+      var ranges = maskRanges(text, map, includeKuru)
+      if (!ranges.length) return null
+      var frag = document.createDocumentFragment()
+      var pos = 0
+      for (var i = 0; i < ranges.length; i++) {
+        var a = ranges[i][0]
+        var b = ranges[i][1]
+        if (a > pos) frag.appendChild(document.createTextNode(text.slice(pos, a)))
+        frag.appendChild(makeHintSpan(text.slice(a, b)))
+        pos = b
+      }
+      if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)))
+      return frag
     }
 
     // On an inflected swapped front, showing the target in kana inside example
     // sentences would leak the dictionary reading. Mask the whole target word
     // (kanji + okurigana, e.g. 掛かる / よい) and any remaining target kanji
-    // inside related words instead of converting them to kana.
+    // inside related words instead of converting them to kana. Masked runs are
+    // wrapped in .MaskHint spans so a tap can reveal them one character at a
+    // time (progressive hint); the original text is kept only as a JS property.
     function maskSentenceText(map) {
-      var hasMap = false
-      if (map) for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && k) { hasMap = true; break }
       var els = document.querySelectorAll('#FrontSide .SentenceList .SentKanji')
       for (var i = 0; i < els.length; i++) {
         var bs = els[i].querySelectorAll('b')
         for (var b = 0; b < bs.length; b++) {
           var txt = bs[b].textContent
-          var masked = maskChars(txt)
-          if (masked !== txt) bs[b].textContent = masked
+          if (!txt) continue
+          bs[b].textContent = ''
+          bs[b].appendChild(makeHintSpan(txt))
         }
-        if (!hasMap && !IS_KURU) continue
         var nodes = []
         collectTextNodes(els[i], false, nodes)
         for (var n = 0; n < nodes.length; n++) {
           if (nodes[n][1]) continue
           var nd = nodes[n]
           var s = nd[0].nodeValue
-          var t = s
-          if (hasMap) t = maskBounded(t, map)
-          if (IS_KURU) t = kuruMask(t)
-          if (t !== s) nd[0].nodeValue = t
+          if (!s) continue
+          var frag = maskNodeFragment(s, map, IS_KURU)
+          if (frag) nd[0].parentNode.replaceChild(frag, nd[0])
         }
       }
     }
@@ -1337,12 +1988,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = DrillEngin
       back.className += ' SwapOn'
       var src = back.querySelector('.AnswerHead .SwapHeadSource')
       if (src) src.textContent = sourceWord()
+      renderSwapExplain()
     }
 
     // Wait for the document so that the back side (parsed after {{FrontSide}})
     // can be detected reliably.
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot)
-    else boot()
+    function studyInit() {
+      initDroidBridge()
+      bindStudyEvents()
+      boot()
+      initImmersion()
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', studyInit)
+    else studyInit()
   })()
 </script>
 
